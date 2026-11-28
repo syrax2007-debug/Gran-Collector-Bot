@@ -145,7 +145,13 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
 
 /* OYIN */
 #ginfo{text-align:center;color:var(--muted);margin-bottom:8px;font-size:13px;line-height:1.6}
-.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:6px auto 12px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:360px;margin:6px auto 12px}
+.board .gc{--c:6px}
+.board .gc .in{font-size:15px;gap:0}
+.board .gc .in small{font-size:8px;letter-spacing:0}
+.gc.bomb .in{background:linear-gradient(180deg,#5a1a1a,#1c0505);color:#fff}
+.gc.open.bomb{opacity:.8}
+.gc.col .in{background:linear-gradient(180deg,#d9b6ff,#5b2a8a);color:#fff}
 .gc{--c:9px;aspect-ratio:1/1;cursor:pointer;border:0;font:inherit;color:inherit;display:block}
 .gc .in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:var(--head);font-weight:900;font-size:22px;color:var(--neon2);text-shadow:var(--glow)}
 .gc .in small{font-size:10px;letter-spacing:.06em;text-shadow:none}
@@ -625,8 +631,9 @@ var cols = 3;
 var coins = 0;
 var fav = null;
 var modalItem = null;
-var freePlay = true, replayCost = 100, qolgan = 5, limit = 5;
-var oyinNarx = [100, 150, 200, 250, 300], oyinDaraja = "rare";
+var freePlay = true, replayCost = 500, qolgan = 1, limit = 1;
+var oyinNarx = [500, 500, 500], oyinDaraja = "rare", g6Col = 0, g6Katta = [5000, 2500], g6ColKun = 3;
+var g6Faol = null, g6Jami = 3, demoO = null;
 var ref = { link: "", ok: 0, kut: 0, tanga: 200 };
 
 function toItem(x) {
@@ -1136,41 +1143,71 @@ $("refCopy").addEventListener("click", async function () {
 var gameBusy = false;
 
 function noteRender() {
-  window.__gnote = "🎁 HAR O'YINDA 9 TA KARTANING BITTASIDA " + ({ common: "ELITA", rare: "SUPER", epic: "MEGA", legendary: "ULTRA" }[oyinDaraja] || "SUPER") + " WAIFU YASHIRINGAN.<br>💰 NARX : " +
-    oyinNarx.join(" • ") + " (KUNIGA " + oyinNarx.length + " TA).<br>✨ BITTA KARTADA 2x : NARXNING IKKI BARAVARI QAYTADI.<br>🪙 QOLGAN TANGA SOVRINLARI NARXDAN KAM.";
+  window.__gnote = "🃏 36 TA KARTA. GAROV BIR MARTA : 🪙 " + replayCost + ".<br>👆 HAR O'YINDA " + g6Jami + " TA KARTA OCHASIZ (KUNIGA " + limit + " TA O'YIN).<br>" +
+    "👁 OXIRGI KARTADAN KEYIN BUTUN TAXTA KO'RINADI.<br>🎁 HAR TAXTADA ELITA, SUPER, MEGA, ULTRA WAIFU 1 TADAN BOR.<br>⛩️ COLLECTOR " + g6ColKun + " KUNDA BIR MARTA TAXTAGA TUSHADI.<br>" +
+    "🪙 KATTA SOVRINLAR : " + g6Katta.join(" VA ") + ". QOLGAN TANGALAR GAROVDAN KAM.<br>💣 BOMBA : SOVRIN YO'Q.";
 }
+
+function g6Faolmi() { return !!(g6Faol && g6Faol.ochilgan.length < g6Faol.jami); }
 
 function gameInfo() {
   var t;
-  if (qolgan <= 0) {
-    t = "⏳ BUGUNGI URINISHLAR TUGADI.<br>ERTAGA QAYTING !";
+  var col = "<br>⛩️ COLLECTOR : " + (g6Col > 0 ? g6Col + " KUNDAN KEYIN" : "KEYINGI TAXTADA");
+  if (g6Faolmi()) {
+    t = "🃏 OCHILDI : " + g6Faol.ochilgan.length + "/" + g6Faol.jami + " • GAROV TO'LANGAN<br>💰 SIZDA : 🪙 " + coins + col;
+  } else if (qolgan <= 0) {
+    t = "⏳ BUGUNGI O'YIN TUGADI.<br>ERTAGA QAYTING !" + col;
   } else {
-    t = "URINISH : " + qolgan + "/" + limit + " • NARXI : 🪙 " + replayCost + "<br>💰 SIZDA : 🪙 " + coins;
+    t = "O'YIN : " + qolgan + "/" + limit + " • GAROV : 🪙 " + replayCost + " • " + g6Jami + " TA KARTA<br>💰 SIZDA : 🪙 " + coins + col;
   }
   $("ginfo").innerHTML = t;
+}
+
+var IK = { common: "💠", rare: "🌟", epic: "💎", legendary: "🔥", special: "⛩️" };
+var NM = { common: "ELITA", rare: "SUPER", epic: "MEGA", legendary: "ULTRA", special: "COLLECTOR" };
+
+function g6Goster(el, c) {
+  el.classList.add("open");
+  if (c.tur === "personaj") {
+    el.classList.add("prize");
+    if (c.daraja === "special") el.classList.add("col");
+    el.firstChild.innerHTML = "<span>" + IK[c.daraja] + "</span><small>" + NM[c.daraja] + "</small>";
+  } else if (c.tur === "bomba") {
+    el.classList.add("bomb");
+    el.firstChild.innerHTML = "<span>💣</span>";
+  } else if (c.katta) {
+    el.classList.add("x2");
+    el.firstChild.innerHTML = "<span>✨</span><small>" + c.miqdor + "</small>";
+  } else {
+    el.firstChild.innerHTML = "<span>🪙</span><small>" + c.miqdor + "</small>";
+  }
 }
 
 function newGame() {
   gameBusy = false;
   noteRender();
-  $("gmsg").textContent = qolgan <= 0 ? "ERTAGA QAYTING" : "BITTA KARTANI TANLANG";
-  $("again").hidden = true;
   var h = "";
-  for (var i = 0; i < 9; i++) {
+  for (var i = 0; i < 36; i++) {
     h += '<button class="bev gc" data-i="' + i + '"><div class="in"><span>?</span></div></button>';
   }
   $("board").innerHTML = h;
+  var els = document.querySelectorAll(".gc");
+  if (g6Faolmi()) {
+    g6Faol.ochilgan.forEach(function (c) { g6Goster(els[c.i], c); els[c.i].classList.add("picked"); });
+  }
+  $("gmsg").textContent = g6Faolmi() ? (g6Faol.jami - g6Faol.ochilgan.length) + " TA KARTA OCHING"
+    : qolgan <= 0 ? "ERTAGA QAYTING" : g6Jami + " TA KARTA OCHING";
+  $("again").hidden = true;
   gameInfo();
 }
 $("again").addEventListener("click", newGame);
 
 $("board").addEventListener("click", async function (e) {
   var b = e.target.closest(".gc");
-  if (!b || gameBusy) return;
-  if (qolgan <= 0) { toast("BUGUNGI URINISHLAR TUGADI"); return; }
-  if (coins < replayCost) {
-    toast("TANGA YETMAYDI : KERAK 🪙 " + replayCost);
-    return;
+  if (!b || gameBusy || b.classList.contains("open")) return;
+  if (!g6Faolmi()) {
+    if (qolgan <= 0) { toast("BUGUNGI O'YIN TUGADI"); return; }
+    if (coins < replayCost) { toast("TANGA YETMAYDI : KERAK 🪙 " + replayCost); return; }
   }
   gameBusy = true;
   $("gmsg").textContent = "⏳ ...";
@@ -1180,51 +1217,57 @@ $("board").addEventListener("click", async function (e) {
     var d = r.data || {};
     if (!r.ok) {
       toast(d.error === "tanga_yetmaydi" ? "TANGA YETMAYDI"
-        : d.error === "limit" ? "BUGUNGI URINISHLAR TUGADI" : "XATO, QAYTA URINING");
-      $("gmsg").textContent = "BITTA KARTANI TANLANG";
+        : d.error === "limit" ? "BUGUNGI O'YIN TUGADI"
+        : (d.error === "ochilgan" || d.error === "band") ? "KARTA BAND, QAYTA BOSING" : "XATO, QAYTA URINING");
+      $("gmsg").textContent = g6Jami + " TA KARTA OCHING";
       gameBusy = false;
       return;
     }
-    document.querySelectorAll(".gc").forEach(function (el, i) {
-      var c = d.taxta[i];
-      el.classList.add("open");
-      if (c.tur === "personaj") {
-        el.classList.add("prize");
-        el.firstChild.innerHTML = "<span>🎁</span><small>WAIFU</small>";
-      } else if (c.x2) {
-        el.classList.add("x2");
-        el.firstChild.innerHTML = "<span>✨</span><small>2x · +" + c.miqdor + "</small>";
-      } else {
-        el.firstChild.innerHTML = "<span>🪙</span><small>+" + c.miqdor + "</small>";
-      }
-      if (i === pick) el.classList.add("picked");
-    });
     coins = d.coins;
     freePlay = false;
     qolgan = d.qolgan;
     replayCost = d.replay_cost;
+    if (d.g6_col !== undefined) g6Col = d.g6_col;
+    g6Faol = d.bitdi ? null : { ochilgan: d.ochilgan, jami: d.ochilgan.length + d.qolgan_karta };
+    var mening = d.ochilgan.filter(function (c) { return c.i === pick; })[0];
+    g6Goster(b, mening);
+    b.classList.add("picked");
+    if (d.bitdi) {
+      document.querySelectorAll(".gc").forEach(function (el, i) {
+        if (!el.classList.contains("open")) g6Goster(el, d.taxta[i]);
+      });
+    }
     stats();
 
     var narx = d.narx || 0;
+    var qol = d.bitdi ? "" : " • YANA " + d.qolgan_karta + " TA";
+    var xabar;
     if (d.natija.tur === "personaj") {
-      $("gmsg").textContent = "🎉 WAIFU YUTDINGIZ !" + (narx ? " (NARX −" + narx + ")" : "");
+      var colYutuq = d.natija.daraja === "special";
+      xabar = (colYutuq ? "⛩️ COLLECTOR YUTDINGIZ !" : "🎉 WAIFU YUTDINGIZ !");
       celebrate("big");
       setTimeout(function () { openModal(toItem(d.natija), false, "🎉 SIZ YUTDINGIZ !"); }, 450);
       loadCollection();
+    } else if (d.natija.tur === "bomba") {
+      xabar = "💣 BOMBA !";
     } else {
-      celebrate(d.natija.x2 ? "mid" : "small");
-      var sof = d.natija.miqdor - narx;
-      $("gmsg").textContent = (d.natija.x2 ? "✨ 2x ! " : "") + "🪙 +" + d.natija.miqdor + (narx
-        ? " • NARX −" + narx + " • SOF " + (sof >= 0 ? "+" : "") + sof : "");
+      if (d.natija.katta) celebrate("mid");
+      xabar = (d.natija.katta ? "✨ KATTA SOVRIN ! " : "") + "🪙 +" + d.natija.miqdor;
     }
-    $("again").hidden = qolgan <= 0;
+    if (d.bitdi) {
+      var sof = d.yutuq_jami - narx;
+      xabar += " • JAMI 🪙 +" + d.yutuq_jami + " • GAROV −" + narx + " • SOF " + (sof >= 0 ? "+" : "") + sof;
+    }
+    $("gmsg").textContent = xabar + qol;
+    $("again").hidden = !(d.bitdi && qolgan > 0);
     gameInfo();
+    gameBusy = false;
     try {
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(d.natija.tur === "personaj" ? "success" : "warning");
     } catch (e2) {}
   } catch (err) {
     toast("ULANISH XATOSI");
-    $("gmsg").textContent = "BITTA KARTANI TANLANG";
+    $("gmsg").textContent = g6Jami + " TA KARTA OCHING";
     gameBusy = false;
   }
 });
@@ -1262,25 +1305,38 @@ function celebrate(level) {
 
 /* ---------- Demo: kartalar o'yini (haqiqiy botda server hal qiladi) ---------- */
 function demoPlay(pick) {
-  var narx = replayCost;
-  coins -= narx;
-  var v = [200, 10, 15, 20, 30, 35, 40, 50].map(function (f) {
-    var m = Math.max(5, Math.round(narx * f / 100 / 5) * 5);
-    return f < 100 ? Math.min(m, narx - 5) : m;
-  }).sort(function () { return Math.random() - .5; });
-  var pz = Math.floor(Math.random() * 9);
-  v.splice(pz, 0, 0);
-  var taxta = v.map(function (m, i) { return i === pz ? { tur: "personaj" } : { tur: "tanga", miqdor: m, x2: m >= 2 * narx }; });
-  var natija;
-  if (pick === pz) {
-    var d2 = DEMO[1];
-    natija = { tur: "personaj", id: d2.id, name: d2.name, anime: d2.anime, rarity: "common", raqam: d2.raqam, count: 1, image: d2.image };
-  } else {
-    natija = { tur: "tanga", miqdor: v[pick], x2: v[pick] >= 2 * narx };
-    coins += v[pick];
+  if (!demoO) {
+    var narx = replayCost;
+    coins -= narx; qolgan--;
+    var taxta = [{ tur: "personaj", daraja: "common" }, { tur: "personaj", daraja: "rare" },
+      { tur: "personaj", daraja: "epic" }, { tur: "personaj", daraja: "legendary" },
+      { tur: "tanga", miqdor: g6Katta[0], katta: true }, { tur: "tanga", miqdor: g6Katta[1], katta: true }];
+    [10, 10, 10, 10, 20, 20, 20, 20, 30, 30, 30, 40, 40, 40, 50, 50, 60, 70].forEach(function (f) {
+      taxta.push({ tur: "tanga", miqdor: Math.min(Math.max(5, Math.round(narx * f / 100 / 5) * 5), narx - 5) });
+    });
+    while (taxta.length < 36) taxta.push({ tur: "bomba" });
+    taxta.sort(function () { return Math.random() - .5; });
+    demoO = { taxta: taxta, ochilgan: [], yutuq: 0, narx: narx };
   }
-  qolgan--; freePlay = false; replayCost = narx + 50;
-  return { ok: true, data: { taxta: taxta, natija: natija, coins: coins, free: false, qolgan: qolgan, replay_cost: replayCost, pullik: true, narx: narx } };
+  var o = demoO, c = o.taxta[pick], natija;
+  o.ochilgan.push(pick);
+  if (c.tur === "personaj") {
+    var d2 = DEMO[1];
+    natija = { tur: "personaj", daraja: c.daraja, id: d2.id, name: d2.name, anime: d2.anime, rarity: "common", raqam: d2.raqam, count: 1, image: d2.image };
+  } else if (c.tur === "bomba") {
+    natija = { tur: "bomba" };
+  } else {
+    natija = { tur: "tanga", miqdor: c.miqdor, katta: !!c.katta };
+    coins += c.miqdor; o.yutuq += c.miqdor;
+  }
+  var bitdi = o.ochilgan.length >= g6Jami;
+  var res = {
+    natija: natija, bitdi: bitdi, qolgan_karta: g6Jami - o.ochilgan.length, yutuq_jami: o.yutuq, narx: o.narx,
+    ochilgan: o.ochilgan.map(function (i) { var k = o.taxta[i]; return { i: i, tur: k.tur, daraja: k.daraja, miqdor: k.miqdor, katta: !!k.katta }; }),
+    coins: coins, free: false, qolgan: qolgan, replay_cost: replayCost, pullik: true, g6_col: g6Col
+  };
+  if (bitdi) { res.taxta = o.taxta; demoO = null; }
+  return { ok: true, data: res };
 }
 
 /* ---------- O'yin tanlash ---------- */
@@ -1840,6 +1896,11 @@ async function loadMe() {
     replayCost = d.replay_cost;
     if (d.oyin_narxlari && d.oyin_narxlari.length) oyinNarx = d.oyin_narxlari;
     if (d.oyin_daraja) oyinDaraja = d.oyin_daraja;
+    if (d.g6_col !== undefined) g6Col = d.g6_col;
+    if (d.g6_katta) g6Katta = d.g6_katta;
+    if (d.g6_col_kun) g6ColKun = d.g6_col_kun;
+    if (d.g6_ochish) g6Jami = d.g6_ochish;
+    g6Faol = d.g6_faol || null;
     fav = d.sevimli ? toItem(d.sevimli) : null;
     ref = { link: d.ref_link, ok: d.ref_tolangan, kut: d.ref_kutilmoqda, tanga: d.ref_tanga };
     if (d.slot) slotSt = d.slot;
