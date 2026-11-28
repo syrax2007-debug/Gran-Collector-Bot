@@ -108,12 +108,12 @@ async def royxat(baza, u, slot, tolangan, kutilmoqda, bot=False):
             _qosh(r, "kut", "🎲", "SLOT : BEPUL URINISH ISHLATILDI. PULLIK URINISH 🪙 " + str(slot.get("narx", "")))
         if slot.get("bonus") == "bor":
             _qosh(r, "ok", "🎲", "SLOT : REFERAL BONUS URINISH BOR")
-    ishl = u.get("oyin_soni", 0) if u.get("oyin_sana") == b else 0
-    lim = S.ol("oyin_kunlik")
+    ishl = u.get("g6_soni", 0) if u.get("g6_sana") == b else 0
+    lim = S.ol("g6_kunlik")
     if ishl < lim:
         _qosh(r, "ok", "🃏", "9 KARTALI O'YIN : BUGUN " + str(lim - ishl) + " / " + str(lim) + " URINISH QOLDI")
     else:
-        _qosh(r, "kut", "🃏", "9 KARTALI O'YIN : LIMIT TUGADI. NARX 🪙 " + str(S.oyin_narx(ishl)))
+        _qosh(r, "kut", "🃏", "6X6 KARTA : LIMIT TUGADI. NARX 🪙 " + str(S.ol("g6_narx")))
 
     # Sandiq limitlari
     try:
@@ -208,8 +208,8 @@ def _tayyorlar(u):
         q.append("📅 Guruhda /kunlik : kunlik bonus")
     if u.get("slot_sana") != b:
         q.append("🎲 Slot : bepul urinish")
-    if (u.get("oyin_soni", 0) if u.get("oyin_sana") == b else 0) < S.ol("oyin_kunlik"):
-        q.append("🃏 9 kartali o'yin : bugungi urinishlar")
+    if (u.get("g6_soni", 0) if u.get("g6_sana") == b else 0) < S.ol("g6_kunlik"):
+        q.append("🃏 6x6 karta : bugungi o'yinlar")
     return q
 
 

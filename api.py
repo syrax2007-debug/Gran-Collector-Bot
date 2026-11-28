@@ -1,4 +1,5 @@
 import os
+import logging
 import hmac
 import json
 import time
@@ -15,6 +16,7 @@ import sandiq
 import bozor
 import bildirish
 import slot5
+import karta6
 import sozlama as S
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
@@ -188,7 +190,7 @@ async def me_api(request):
     baza = request.app["baza"]
     await S.yangila(baza)
     u = await foydalanuvchi_ol(baza, f)
-    ishlatilgan = u.get("oyin_soni", 0) if u.get("oyin_sana") == bugun() else 0
+    ishlatilgan = u.get("g6_soni", 0) if u.get("g6_sana") == bugun() else 0
 
     sevimli = None
     if u.get("sevimli"):
@@ -217,9 +219,14 @@ async def me_api(request):
     return web.json_response({
         "coins": u.get("coins", 0),
         "free": False,
-        "qolgan": max(S.ol("oyin_kunlik") - ishlatilgan, 0),
-        "limit": S.ol("oyin_kunlik"),
-        "replay_cost": oyin_narx(ishlatilgan),
+        "qolgan": max(S.ol("g6_kunlik") - ishlatilgan, 0),
+        "limit": S.ol("g6_kunlik"),
+        "replay_cost": S.ol("g6_narx"),
+        "g6_col": g6_col_qolgan(u),
+        "g6_faol": g6_faol_json(u),
+        "g6_ochish": S.ol("g6_ochish"),
+        "g6_katta": [S.ol("g6_katta1"), S.ol("g6_katta2")],
+        "g6_col_kun": S.ol("g6_col_kun"),
         "sevimli": sevimli,
         "ref_link": f"https://t.me/{nom}?start=ref_{f['id']}" if nom else "",
         "ref_tolangan": tolangan,
@@ -229,7 +236,7 @@ async def me_api(request):
         "ref_kutilmoqda": kutilmoqda,
         "ref_tanga": S.ol("referal_tanga"),
         "narxlar": {k: S.ol("narx_" + k) for k in ("common", "rare", "epic", "legendary", "special", "max")},
-        "oyin_narxlari": [oyin_narx(i) for i in range(S.ol("oyin_kunlik"))],
+        "oyin_narxlari": [S.ol("g6_narx")] * S.ol("g6_kunlik"),
         "oyin_daraja": S.OYIN_DARAJA,
         "slot": slot_holat(u, tolangan),
     })
@@ -287,7 +294,36 @@ async def sevimli_api(request):
     return web.json_response({"sevimli": kartochka_json(p)})
 
 
+def g6_col_qolgan(u):
+    # COLLECTOR taxtaga tushishiga necha kun qolgan (0 : keyingi o'yinda tushadi)
+    oxirgi = u.get("g6_col")
+    if not oxirgi:
+        return 0
+    try:
+        kun = (datetime.now(slot5.TOSHKENT).date() - datetime.strptime(oxirgi, "%Y-%m-%d").date()).days
+    except ValueError:
+        return 0
+    return max(S.ol("g6_col_kun") - kun, 0)
+
+
+def _karta_json(c):
+    return {"tur": c["tur"], "daraja": c.get("daraja"), "miqdor": c.get("miqdor"), "katta": bool(c.get("katta"))}
+
+
+def g6_faol_json(u):
+    # Boshlangan, tugamagan o'yin : ochilgan kartalar
+    o = u.get("g6_oyin")
+    if not o:
+        return None
+    return {
+        "ochilgan": [dict(_karta_json(o["taxta"][i]), i=i) for i in o["ochilgan"]],
+        "jami": o["jami"],
+    }
+
+
 async def oyin_api(request):
+    # 6x6 karta : garov bir marta to'lanadi, o'yinda g6_ochish ta karta ochiladi,
+    # oxirgi kartadan keyin butun taxta ko'rsatiladi
     f = tekshir(request.headers.get("X-Init-Data", ""))
     if not f:
         raise web.HTTPUnauthorized(text="Ruxsat yo'q")
@@ -295,7 +331,7 @@ async def oyin_api(request):
         tanlov = int((await request.json()).get("pick"))
     except Exception:
         raise web.HTTPBadRequest(text="pick kerak")
-    if not 0 <= tanlov <= 8:
+    if not 0 <= tanlov < karta6.KARTA_SONI:
         raise web.HTTPBadRequest(text="pick xato")
 
     baza = request.app["baza"]
@@ -304,82 +340,132 @@ async def oyin_api(request):
     uid = f["id"]
     u = await foydalanuvchi_ol(baza, f)
     b = bugun()
+    lim = S.ol("g6_kunlik")
+    o = u.get("g6_oyin")
+    boshlandi = False
+    onceki_col = u.get("g6_col")
+    col_bor = False
 
-    if u.get("oyin_sana") != b:
+    async def bekor():
+        # Yangi o'yin boshlanmay xato bo'lsa : garov, hisoblagich va COLLECTOR sanasi qaytadi
         await users.update_one(
-            {"_id": uid}, {"$set": {"oyin_sana": b, "oyin_soni": 0}}
+            {"_id": uid},
+            {"$inc": {"coins": o["narx"], "g6_soni": -1}, "$unset": {"g6_oyin": ""}},
         )
-        ishlatilgan = 0
-    else:
-        ishlatilgan = u.get("oyin_soni", 0)
-    if ishlatilgan >= S.ol("oyin_kunlik"):
-        return web.json_response({"error": "limit"}, status=429)
+        if col_bor:
+            if onceki_col:
+                await users.update_one({"_id": uid}, {"$set": {"g6_col": onceki_col}})
+            else:
+                await users.update_one({"_id": uid}, {"$unset": {"g6_col": ""}})
 
-    # Hamma urinish pullik: 100, 150, 200, 250, 300
-    narx = oyin_narx(ishlatilgan)
+    if not o:
+        narx = S.ol("g6_narx")
+        await users.update_one(
+            {"_id": uid, "g6_sana": {"$ne": b}}, {"$set": {"g6_sana": b, "g6_soni": 0}}
+        )
+        r = await users.update_one(
+            {"_id": uid, "coins": {"$gte": narx}, "g6_sana": b, "g6_soni": {"$lt": lim}},
+            {"$inc": {"coins": -narx, "g6_soni": 1}},
+        )
+        if r.modified_count == 0:
+            u2 = await users.find_one({"_id": uid}) or {}
+            if u2.get("g6_sana") == b and u2.get("g6_soni", 0) >= lim:
+                return web.json_response({"error": "limit"}, status=429)
+            return web.json_response({"error": "tanga_yetmaydi", "replay_cost": narx}, status=402)
+        o = {"narx": narx, "jami": S.ol("g6_ochish"), "ochilgan": [], "soni": 0, "yutuq": 0, "taxta": []}
+        try:
+            # COLLECTOR : har 3 kunda bir marta, faqat shu darajada waifu bo'lsa
+            if await baza["characters"].count_documents(sandiq.shart("special")):
+                chegara = (datetime.now(slot5.TOSHKENT) - timedelta(days=S.ol("g6_col_kun"))).strftime("%Y-%m-%d")
+                r2 = await users.update_one(
+                    {"_id": uid, "$or": [{"g6_col": {"$exists": False}}, {"g6_col": {"$lte": chegara}}]},
+                    {"$set": {"g6_col": b}},
+                )
+                col_bor = r2.modified_count == 1
+            taxta = karta6.tuz(narx, S.ol("g6_bomba"), S.ol("g6_katta1"), S.ol("g6_katta2"), col_bor)
+            # Waifusi yo'q darajadagi karta : o'sha daraja narxiga teng tanga
+            for i, c in enumerate(taxta):
+                if c["tur"] == "personaj" and not await baza["characters"].count_documents(sandiq.shart(c["daraja"])):
+                    taxta[i] = {"tur": "tanga", "miqdor": S.ol("narx_" + c["daraja"]), "katta": True}
+            o["taxta"] = taxta
+            await users.update_one({"_id": uid}, {"$set": {"g6_oyin": o}})
+        except Exception as xato:
+            logging.warning("6x6 karta boshlanmadi, garov qaytarildi: %s", xato)
+            await bekor()
+            return web.json_response({"error": "xato"}, status=500)
+        boshlandi = True
+        try:
+            await haftalik.qosh(baza, uid, "coin", -narx)
+        except Exception as xato:
+            logging.warning("Haftalik hisobga yozilmadi: %s", xato)
+
+    narx = o["narx"]
+    taxta = o["taxta"]
+    if tanlov in o["ochilgan"]:
+        return web.json_response({"error": "ochilgan"}, status=409)
+    # Poyga himoyasi : bir vaqtda ikki marta bosilsa faqat bittasi o'tadi
     r = await users.update_one(
-        {"_id": uid, "coins": {"$gte": narx}},
-        {"$inc": {"coins": -narx}},
+        {"_id": uid, "g6_oyin.ochilgan": {"$ne": tanlov}, "g6_oyin.soni": len(o["ochilgan"])},
+        {"$push": {"g6_oyin.ochilgan": tanlov}, "$inc": {"g6_oyin.soni": 1}},
     )
     if r.modified_count == 0:
-        return web.json_response(
-            {"error": "tanga_yetmaydi", "replay_cost": narx}, status=402
-        )
-    r = await users.update_one(
-        {"_id": uid, "oyin_sana": b, "oyin_soni": ishlatilgan},
-        {"$inc": {"oyin_soni": 1}},
-    )
-    if r.modified_count == 0:
-        await users.update_one({"_id": uid}, {"$inc": {"coins": narx}})
-        return web.json_response({"error": "limit"}, status=429)
+        return web.json_response({"error": "band"}, status=409)
 
-    # Taxtani server tuzadi: 8 ta tanga (shundan bittasi 2x) + 1 ta waifu (S.OYIN_DARAJA)
-    shart = sandiq.shart(S.OYIN_DARAJA)
-    nodir_soni = await baza["characters"].count_documents(shart)
-    tangalar = oyin_sovrinlar(narx)
-    if nodir_soni:
-        sovrin = random.randrange(9)
-        karta = tangalar[:]
-        random.shuffle(karta)
-        karta.insert(sovrin, None)
-    else:
-        sovrin = -1
-        karta = tangalar + [oyin_sovrinlar(narx)[-1]]
-        random.shuffle(karta)
-
-    if tanlov == sovrin:
-        p = await baza["characters"].find_one(
-            shart, skip=random.randrange(nodir_soni)
-        )
-        await baza["collection"].insert_one(
-            {"user_id": uid, "char_id": p["_id"]}
-        )
-        natija = dict(kartochka_json(p), tur="personaj")
-    else:
-        natija = {"tur": "tanga", "miqdor": karta[tanlov], "x2": karta[tanlov] >= 2 * narx}
+    karta = taxta[tanlov]
+    yutuq = 0
+    try:
+        if karta["tur"] == "personaj":
+            shart = sandiq.shart(karta["daraja"])
+            soni = await baza["characters"].count_documents(shart)
+            p = await baza["characters"].find_one(shart, skip=random.randrange(soni))
+            await baza["collection"].insert_one({"user_id": uid, "char_id": p["_id"]})
+            natija = dict(kartochka_json(p), tur="personaj", daraja=karta["daraja"])
+        elif karta["tur"] == "tanga":
+            yutuq = karta["miqdor"]
+            await users.update_one({"_id": uid}, {"$inc": {"coins": yutuq}})
+            natija = {"tur": "tanga", "miqdor": yutuq, "katta": bool(karta.get("katta"))}
+        else:
+            natija = {"tur": "bomba"}
+        if yutuq:
+            await users.update_one({"_id": uid}, {"$inc": {"g6_oyin.yutuq": yutuq}})
+    except Exception as xato:
+        logging.warning("6x6 karta ochilmadi: %s", xato)
         await users.update_one(
-            {"_id": uid}, {"$inc": {"coins": karta[tanlov]}}
+            {"_id": uid}, {"$pull": {"g6_oyin.ochilgan": tanlov}, "$inc": {"g6_oyin.soni": -1}}
         )
+        if boshlandi:
+            await bekor()
+        return web.json_response({"error": "xato"}, status=500)
 
-    await haftalik.qosh(
-        baza, uid, "coin",
-        (natija["miqdor"] if natija["tur"] == "tanga" else 0) - narx,
-    )
-    u = await users.find_one({"_id": uid})
-    return web.json_response({
+    if yutuq:
+        try:
+            await haftalik.qosh(baza, uid, "coin", yutuq)
+        except Exception as xato:
+            logging.warning("Haftalik hisobga yozilmadi: %s", xato)
+    ochilgan = o["ochilgan"] + [tanlov]
+    jami_yutuq = o.get("yutuq", 0) + yutuq
+    bitdi = len(ochilgan) >= o["jami"]
+    if bitdi:
+        await users.update_one({"_id": uid}, {"$unset": {"g6_oyin": ""}})
+    u = await users.find_one({"_id": uid}) or {}
+    ishl = u.get("g6_soni", 0) if u.get("g6_sana") == b else 0
+    jav = {
         "natija": natija,
-        "taxta": [
-            {"tur": "personaj"} if i == sovrin
-            else {"tur": "tanga", "miqdor": karta[i], "x2": karta[i] >= 2 * narx}
-            for i in range(9)
-        ],
+        "bitdi": bitdi,
+        "ochilgan": [dict(_karta_json(taxta[i]), i=i) for i in ochilgan],
+        "qolgan_karta": max(o["jami"] - len(ochilgan), 0),
+        "yutuq_jami": jami_yutuq,
         "pullik": True,
         "narx": narx,
         "coins": u.get("coins", 0),
-        "qolgan": max(S.ol("oyin_kunlik") - (ishlatilgan + 1), 0),
+        "qolgan": max(lim - ishl, 0),
         "free": False,
-        "replay_cost": oyin_narx(ishlatilgan + 1),
-    })
+        "replay_cost": S.ol("g6_narx"),
+        "g6_col": g6_col_qolgan(u),
+    }
+    if bitdi:
+        jav["taxta"] = [_karta_json(c) for c in taxta]
+    return web.json_response(jav)
 
 
 async def slot_api(request):

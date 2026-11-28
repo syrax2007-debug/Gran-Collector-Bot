@@ -261,7 +261,9 @@ async def _tasdiq(egasi, raqam, uid):
     kerak = soni(d)
     if bor < kerak:
         return (f"⚠️ {K(p['name'])} : nusxa yetmaydi\n"
-                f"{BELGI[d]} {NOM[d]} : kerak {kerak}, sizda {bor}"), None
+                f"📦 Sizda : {bor} ta\n"
+                f"🎯 Kerak : {kerak} ta\n"
+                f"❌ Yetmaydi : {kerak - bor} ta"), None
     qol, tanga = await qolgan(_baza, uid)
     t = InlineKeyboardMarkup([[
         _t("✅ Craft qilish", f"cr:y:{egasi}:{raqam}"),
@@ -270,12 +272,13 @@ async def _tasdiq(egasi, raqam, uid):
     return (
         f"{RAMKA}\n⚒️ Craft\n\n"
         f"🗽 {K(p['name'])}\n"
-        f"{BELGI[d]} {NOM[d]} × {kerak} (sizda {bor}) → {BELGI[keyingi(d)]} {NOM[keyingi(d)]}"
-        + (f" (tasodifiy, {len(v)} xil versiya)" if len(v) > 1 else "") + "\n"
+        f"{BELGI[d]} {NOM[d]} → {BELGI[keyingi(d)]} {NOM[keyingi(d)]}"
+        + (f" (tasodifiy, {len(v)} xil)" if len(v) > 1 else "") + "\n"
+        f"📦 Sizda : {bor} ta (kerak {kerak})\n"
         f"💰 To'lov : 🪙 {narx(d)}\n"
         f"👛 Tangangiz : {tanga}\n"
-        f"🔁 Bugungi qolgan : {qol}/{limit()}\n\n"
-        f"⚠️ {kerak} ta nusxa ketadi. Davom etasizmi ?"
+        f"🔁 Bugun : {qol}/{limit()}\n\n"
+        f"{kerak} ta nusxa ketadi. Davom etasizmi ?"
     ), t
 
 
@@ -291,10 +294,8 @@ async def craft(update: Update, context: ContextTypes.DEFAULT_TYPE):
     args = context.args or []
     if not args or not args[0].isdigit():
         await update.message.reply_text(
-            "⚒️ Craft\n\n"
-            "Foydalanish : /craft 1234\n"
-            "(1234 o'rniga waifuning raqami)\n\n"
-            "Bir xil waifuning kerakli nusxasi bo'lsa, uning keyingi daraja versiyasini olasiz"
+            "⚒️ Craft : /craft 1234\n"
+            "(1234 = waifu raqami)"
         )
         return
     try:

@@ -35,8 +35,8 @@ BONUS_ASOS = (5, 8, 12)
 BONUS_QOSH = {250: 2, 500: 3, 1000: 5}
 BONUS_MAX = 2
 BONUS_CHIZIQ = 5
-BVAZN = (0, 0, 0, 41, 26, 16, 11, 6, 0, 0, 0)
-BVAZN_1000 = (0, 0, 0, 37, 26, 17, 12, 7, 0, 0, 0)
+BVAZN = (0, 0, 0, 43, 26, 16, 11, 4, 0, 0, 0)
+BVAZN_1000 = (0, 0, 0, 40, 26, 17, 12, 4, 0, 0, 0)
 
 # Tanga yig'ish bonusi (Hold & Spin)
 TB_QAYTA = 3          # har yangi 💰 dan keyin qayta aylanishlar

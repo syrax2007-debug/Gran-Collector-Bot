@@ -915,6 +915,10 @@ async def inline_qidiruv(update: Update, context: ContextTypes.DEFAULT_TYPE):
         egasi_id = int(m.group(1))
         matn = m.group(2).strip()
     idlar = [d["char_id"] async for d in kolleksiya.find({"user_id": egasi_id})]
+    if egasi_id == so_rov.from_user.id:
+        egasi_ismi = so_rov.from_user.first_name or "Foydalanuvchi"
+    else:
+        egasi_ismi = (await ismlar.ol(baza, [egasi_id])).get(egasi_id, "Foydalanuvchi")
     nusxa = {}
     for i in idlar:
         nusxa[i] = nusxa.get(i, 0) + 1  # bir waifudan nechta borligi
@@ -936,7 +940,9 @@ async def inline_qidiruv(update: Update, context: ContextTypes.DEFAULT_TYPE):
             id=str(p["_id"]),
             photo_file_id=p["file_id"],
             caption=stil(
-                kartochka(p) + f"\n📦 Kolleksiyada : {nusxa.get(p['_id'], 1)} ta"
+                kartochka(p)
+                + f"\n👤 Egasi : {K(egasi_ismi)}"
+                + f"\n📦 Kolleksiyada : {nusxa.get(p['_id'], 1)} ta"
             ),
             parse_mode="HTML",
         )

@@ -36,6 +36,13 @@ RO = {
     "oyin_kunlik": (5, 1, 20, "Kunlik urinish soni"),
     "oyin_narx_bosh": (100, 1, 1000000, "1-urinish narxi"),
     "oyin_narx_qadam": (50, 0, 1000000, "Har urinishda narx oshishi"),
+    "g6_narx": (500, 5, 10000000, "6x6 karta : bir o'yin narxi"),
+    "g6_kunlik": (1, 1, 30, "6x6 karta : kunlik o'yin soni (har o'yinda bir necha karta)"),
+    "g6_ochish": (3, 1, 10, "6x6 karta : bir o'yinda ochiladigan karta soni"),
+    "g6_col_kun": (3, 1, 60, "6x6 karta : COLLECTOR necha kunda bir taxtaga tushadi"),
+    "g6_bomba": (12, 0, 30, "6x6 karta : bomba soni (36 kartadan)"),
+    "g6_katta1": (5000, 5, 100000000, "6x6 karta : 1-katta tanga sovrin"),
+    "g6_katta2": (2500, 5, 100000000, "6x6 karta : 2-katta tanga sovrin"),
     # 🎰 Slot
     "slot_narx": (150, 0, 1000000, "Pullik aylantirish narxi"),
     "slot5_waifu_min": (0, 0, 1000000, "Slot 5x3 bonus : waifu uchun minimal stavka (0 = har qanday stavkada)"),
@@ -116,7 +123,7 @@ BOLIMLAR = [
       "ruletka_jekpot", "ruletka_uchta", "ruletka_ikkita", "referal_tanga"]),
     ("claim", "🎁 /claim",
      ["claim_common", "claim_rare", "claim_epic", "claim_legendary"]),
-    ("oyin", "🃏 9 karta", ["oyin_kunlik", "oyin_narx_bosh", "oyin_narx_qadam"]),
+    ("oyin", "🃏 6x6 karta", ["g6_narx", "g6_kunlik", "g6_ochish", "g6_col_kun", "g6_bomba", "g6_katta1", "g6_katta2"]),
     ("slot", "🎰 Slot",
      ["slot_narx", "s_w", "s_m", "s_s", "s_e", "s_j", "s_a", "s_b", "s_c",
       "sov_j", "sov_a", "sov_b", "sov_c"]),
@@ -315,12 +322,15 @@ def iqtisod():
     ) / 100
     slot_jami = slot_waifu + slot_tanga
     slot_narx = ol("slot_narx")
-    # 9 karta: har bir urinish
-    oyin = []
-    for i in range(ol("oyin_kunlik")):
-        p = oyin_narx(i)
-        ev = (sum(oyin_sovrinlar(p)) + narx[OYIN_DARAJA]) / 9
-        oyin.append((p, ev))
+    # 6x6 karta: har bir o'yin (COLLECTOR taxtada bo'lmagan va bor holat)
+    import karta6
+    g6_narx = ol("g6_narx")
+    g6_ev0, g6_ev1 = karta6.qaytim(
+        g6_narx, ol("g6_bomba"), ol("g6_katta1"), ol("g6_katta2"),
+        {k: narx[k] for k in karta6.DARAJALAR}, narx["special"],
+    )
+    g6_k = ol("g6_ochish")
+    oyin = [(g6_narx, g6_ev0 * g6_k)]  # bir o'yinda g6_k ta karta (taxminan)
     # /claim: kunlik waifuning o'rtacha qiymati
     vaznlar = [(k, ol("claim_" + k)) for k in ("common", "rare", "epic", "legendary")]
     jami_vazn = sum(v for _, v in vaznlar) or 1
@@ -334,7 +344,7 @@ def iqtisod():
         ogoh.append(f"Slot o'yinchiga foydali: qaytim {slot_jami / slot_narx * 100:.0f}% (100% dan oshmasin)")
     for p, ev in oyin:
         if ev > p * 1.05:
-            ogoh.append(f"9 karta {p} 🪙 urinishda qaytim {ev / p * 100:.0f}% (foydali)")
+            ogoh.append(f"6x6 karta garov {p} 🪙, qaytim {ev / p * 100:.0f}% (foydali)")
     mx = ol("bozor_max")
     for k in ("common", "rare", "epic", "legendary"):
         qutu = ol("quti_" + k)
@@ -374,7 +384,7 @@ def iqtisod_matni():
         t.append(f"• {nom} ({n[k]}) : " + (f"{kun:.0f} kun" if kun != float("inf") else "yig'ib bo'lmaydi"))
     t.append(f"\n🎰 Slot : narx {d['slot_narx']}, o'rtacha qaytim {d['slot_jami']:.0f} "
              f"({(d['slot_jami'] / d['slot_narx'] * 100) if d['slot_narx'] else 0:.0f}%)")
-    t.append("🃏 9 karta (urinish : o'rtacha qaytim) : " + " • ".join(
+    t.append("🃏 6x6 karta (garov : bir o'yinning o'rtacha qaytimi) : " + " • ".join(
         f"{p} : {ev:.0f} ({ev / p * 100:.0f}%)" for p, ev in d["oyin"]
     ))
     if d["ogoh"]:
