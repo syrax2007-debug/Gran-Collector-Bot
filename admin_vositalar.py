@@ -101,17 +101,14 @@ ADMIN_BOLIMLAR = {
           "<b>Xabar soni bilan:</b>\n"
           "<code>/max 500</code> — asosiy guruhda 500 so'zdan keyin MAX chiqadi\n"
           "<code>/max 0</code> — to'xtatish, /max — holat\n\n"
-          "MAX va Collector eventi faqat asosiy guruhda chiqadi."),
+          "MAX va event faqat asosiy guruhda chiqadi."),
     "e": ("⛩️ Event",
-          "⛩️ <b>Collector eventi</b>\n\n"
-          "/event — eventlar ro'yxati\n"
-          "<code>/event Qish 2026</code> — eventni yoqish\n"
-          "/eventtugat — to'xtatish\n"
-          "<code>/eventqosh 4821 | Qish 2026</code> — waifuni eventga qo'shish\n"
-          "<code>/eventochir Eski | Yangi</code> — event nomini almashtirish\n\n"
-          "Event Collector faqat asosiy guruhda chiqadi: har N ta xabardan keyin. "
-          "N ni /panel → 🎴 Chiqish → <b>event_oraliq</b> dan o'zgartirasiz "
-          "(0 bo'lsa foiz bilan chiqadi)."),
+          "⛩️ <b>Event</b> (bitta waifu, bir martalik)\n\n"
+          "<code>/event 4821 300</code> — 300 ta xabardan keyin chiqadi\n"
+          "<code>/event 4821 30m</code> — 30 daqiqadan keyin\n"
+          "<code>/event 4821 2s</code> — 2 soatdan keyin\n"
+          "/event — holat, <code>/event 0</code> — bekor\n\n"
+          "Faqat asosiy guruhda chiqadi, chiqqach event o'zi tugaydi."),
     "u": ("👥 Yordamchi",
           "👥 <b>Yordamchi (waifu yuklovchi)</b>\n\n"
           "<b>/yordamchi</b> — tugmali panel: yordamchi qo'shish, har biriga ruxsat "
@@ -125,7 +122,7 @@ ADMIN_BOLIMLAR = {
           "Aralashtirilgan waifu ismi har 10 xabardan keyin chiqadi, 8 daqiqa turadi. "
           "Birinchi topgan tanga oladi. Topilsa 3, topilmasa 2 daqiqa kutiladi.\n"
           "/topishmoq — asosiy guruhda hoziroq ochish\n\n"
-          "Hamma son /panel → 🧩 Topishmoq dan o'zgaradi: xabar soni, vaqt, mukofot, "
+          "Hamma son /panel ➡️ 🧩 Topishmoq dan o'zgaradi: xabar soni, vaqt, mukofot, "
           "kutish, ketma-ket yozganlarni o'tkazish, yoqish/o'chirish."),
     "z": ("💾 Zaxira",
           "💾 <b>Zaxira</b>\n\n"

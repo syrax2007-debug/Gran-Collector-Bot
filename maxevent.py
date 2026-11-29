@@ -3,6 +3,7 @@ import sozlama as S
 import yordamchi
 import random
 import re
+import time
 from pymongo import ReturnDocument
 from telegram import Update
 from telegram.ext import CommandHandler, ContextTypes
@@ -187,153 +188,103 @@ async def max_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-# ---------- EVENT (Collector waifular) ----------
-async def _eventlar():
-    # {kalit: [ko'rinadigan nom, soni]}
-    sanash = {}
-    async for d in _baza["characters"].find(
-        {"rarity": {"$in": _variant(COLLECTOR_KALIT)}}
-    ):
-        nom = " ".join(str(d.get("event") or "").split()) or "Boshqa"
-        k = nom.casefold()
-        if k not in sanash:
-            sanash[k] = [nom, 0]
-        sanash[k][1] += 1
-    return sanash
-
-
-async def event_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await _event_ruxsat(update):
-        return
-    xabar = update.message
-    eventlar = await _eventlar()
-    d = await _baza["sozlamalar"].find_one({"_id": "event"}) or {}
-    faol = (d.get("nom") or "").casefold()
-
-    if not context.args:
-        if not eventlar:
-            await xabar.reply_text(
-                "⛩️ Eventlar yo'q.\n\n"
-                "Collector yuklash:\n"
-                "<code>/yuklash Ism | Manba | Collector | Event nomi</code>",
-                parse_mode="HTML",
-            )
-            return
-        qatorlar = "\n".join(
-            f"{'✅' if k == faol else '▫️'} {html.escape(nom)} — {n} ta"
-            for k, (nom, n) in eventlar.items()
-        )
-        await xabar.reply_text(
-            f"⛩️ Eventlar\n\n{qatorlar}\n\n"
-            "Yoqish : <code>/event Event nomi</code>\n"
-            "To'xtatish : /eventtugat",
-            parse_mode="HTML",
-        )
-        return
-
-    s = " ".join(context.args).strip()
-    tanlangan = eventlar.get(s.casefold())
-    if not tanlangan:
-        await xabar.reply_text(
-            "🔍 Bunday event yo'q. Ro'yxat uchun /event yozing"
-        )
-        return
-    await _baza["sozlamalar"].update_one(
-        {"_id": "event"}, {"$set": {"nom": tanlangan[0]}}, upsert=True
-    )
-    await xabar.reply_text(
-        f"✅ Event yoqildi : {tanlangan[0]}\n"
-        f"⛩️ Collector waifular : {tanlangan[1]} ta\n"
-        + (
-            f"🎲 Asosiy guruhda har {S.ol('event_oraliq')} xabardan keyin chiqadi"
-            if S.ol("event_oraliq") > 0
-            else f"🎲 Chiqish ulushi : {S.ol('event_foiz')}%"
-        )
-    )
-
-
-async def event_tugat(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not await _event_ruxsat(update):
-        return
-    await _baza["sozlamalar"].update_one(
-        {"_id": "event"}, {"$set": {"nom": None}}, upsert=True
-    )
-    await update.message.reply_text("🛑 Event to'xtatildi")
-
-
-async def event_qosh(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # /eventqosh 4821 | Qish 2026 : mavjud Collector waifuni eventga qo'shadi
-    if not await _event_ruxsat(update):
-        return
-    xabar = update.message
-    matn = re.sub(r"^/\w+(@\w+)?", "", xabar.text or "").strip()
-    qismlar = [q.strip() for q in matn.split("|")]
-    if len(qismlar) != 2 or not qismlar[0].isdigit() or not qismlar[1]:
-        await xabar.reply_text(
-            "⛩️ Waifuni eventga qo'shish:\n"
-            "<code>/eventqosh 4821 | Qish 2026</code>",
-            parse_mode="HTML",
-        )
-        return
-    p = await _baza["characters"].find_one({"raqam": int(qismlar[0])})
-    if not p:
-        await xabar.reply_text("🔍 Bunday waifu topilmadi")
-        return
-    if str(p.get("rarity", "")).lower() != COLLECTOR_KALIT:
-        await xabar.reply_text("❌ Bu waifu Collector emas")
-        return
-    nom = " ".join(qismlar[1].split())
-    await _baza["characters"].update_one(
-        {"_id": p["_id"]}, {"$set": {"event": nom}}
-    )
-    await xabar.reply_text(
-        f"✅ {p['name']} ➜ event : {nom}"
-    )
-
-
-async def event_personaji(majbur=False):
-    # Event faol bo'lsa va tasodif tushsa (majbur bo'lsa har doim), Collector beradi
-    if not majbur and random.random() * 100 >= S.ol('event_foiz'):
-        return None
-    d = await _baza["sozlamalar"].find_one({"_id": "event"})
-    nom = (d or {}).get("nom")
-    if not nom:
-        return None
-    shart = {"rarity": {"$in": _variant(COLLECTOR_KALIT)}}
-    if nom.casefold() == "boshqa":
-        shart["$or"] = [{"event": {"$exists": False}}, {"event": ""}]
-    else:
-        shart["event"] = {
-            "$regex": f"^{re.escape(nom)}$", "$options": "i",
-        }
-    soni = await _baza["characters"].count_documents(shart)
-    if not soni:
-        return None
-    return await _baza["characters"].find_one(
-        shart, skip=random.randrange(soni)
-    )
-
-
+# ---------- EVENT (bitta tanlangan waifu, bir martalik) ----------
+# /event 4821 300  -> asosiy guruhda 300 ta xabardan keyin shu waifu chiqadi
+# /event 4821 30m  -> 30 daqiqadan keyin (m = daqiqa, s = soat) birinchi xabarda chiqadi
+# Chiqqandan keyin event o'zi tugaydi. Boshqa guruhlarga chiqmaydi.
 _event_hisob = 0
 
 
-async def event_sana(update, context):
-    # Asosiy guruhda har N ta xabardan keyin faol eventning Collector waifusi chiqadi
-    # (N = /panel dagi event_oraliq; 0 bo'lsa bu yo'l o'chiq, foiz ishlaydi)
+def _muddat(matn):
+    # "300" -> ("xabar", 300), "30m" -> ("vaqt", 1800), "2s" -> ("vaqt", 7200)
+    m = re.fullmatch(r"(\d{1,7})\s*([msMS]?)", matn.strip())
+    if not m or int(m.group(1)) <= 0:
+        return None
+    n = int(m.group(1))
+    b = m.group(2).lower()
+    if not b:
+        return ("xabar", n)
+    return ("vaqt", n * (60 if b == "m" else 3600))
+
+
+def _qolgan_matn(d):
+    if d.get("vaqt"):
+        q = max(0, round(d["vaqt"] - time.time()))
+        return f"{q // 3600} soat {q % 3600 // 60} daqiqadan keyin"
+    return f"{max(0, d.get('xabar', 0) - _event_hisob)} ta xabardan keyin"
+
+
+async def event_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global _event_hisob
-    n = S.ol("event_oraliq")
+    if not await _event_ruxsat(update):
+        return
+    xabar = update.message
+    col = _baza["sozlamalar"]
+    d = await col.find_one({"_id": "event"}) or {}
+    if not context.args:
+        p = await _baza["characters"].find_one({"raqam": d["raqam"]}) if d.get("raqam") else None
+        if p:
+            await xabar.reply_text(
+                f"⛩️ Event : {p['name']} (№ {p['raqam']})\n"
+                f"🎲 {_qolgan_matn(d)} asosiy guruhda chiqadi"
+            )
+        else:
+            await xabar.reply_text(
+                "⛩️ Event yo'q.\n\n"
+                "<code>/event 4821 300</code> — 300 ta xabardan keyin\n"
+                "<code>/event 4821 30m</code> — 30 daqiqadan keyin\n"
+                "<code>/event 4821 2s</code> — 2 soatdan keyin\n"
+                "Bekor : <code>/event 0</code>",
+                parse_mode="HTML",
+            )
+        return
+    if context.args[0] == "0":
+        await col.update_one({"_id": "event"}, {"$set": {"raqam": None}}, upsert=True)
+        await xabar.reply_text("🛑 Event bekor qilindi")
+        return
+    if len(context.args) != 2 or not context.args[0].isdigit() or not _muddat(context.args[1]):
+        await xabar.reply_text("⛩️ Yozing : /event 4821 300  (yoki 30m, 2s)")
+        return
+    p = await _baza["characters"].find_one({"raqam": int(context.args[0])})
+    if not p:
+        await xabar.reply_text("🔍 Bunday waifu topilmadi")
+        return
+    tur, n = _muddat(context.args[1])
+    yangi = {"raqam": p["raqam"], "xabar": None, "vaqt": None}
+    if tur == "xabar":
+        yangi["xabar"] = n
+    else:
+        yangi["vaqt"] = time.time() + n
+    await col.update_one({"_id": "event"}, {"$set": yangi}, upsert=True)
+    _event_hisob = 0
+    await xabar.reply_text(
+        f"✅ Event : {p['name']} (№ {p['raqam']})\n"
+        f"🎲 {_qolgan_matn(yangi)} asosiy guruhda chiqadi"
+    )
+
+
+async def event_sana(update, context):
+    # Faqat asosiy guruhda hisoblaydi; vaqti kelganda tanlangan waifu chiqadi va event tugaydi
+    global _event_hisob
     chat = update.effective_chat
-    if n <= 0 or (chat.username or "").lower() != _rasmiy:
+    if (chat.username or "").lower() != _rasmiy:
+        return
+    d = await _baza["sozlamalar"].find_one({"_id": "event"})
+    if not d or not d.get("raqam"):
         return
     _event_hisob += 1
-    if _event_hisob < n:
+    if d.get("vaqt"):
+        if time.time() < d["vaqt"]:
+            return
+    elif _event_hisob < (d.get("xabar") or 1):
         return
     if await max_kutilyapti(chat.id):  # MAX hali topilmagan bo'lsa, tegmaymiz
         return
-    p = await event_personaji(majbur=True)
-    if not p:  # event yoqilmagan yoki Collector yo'q: hisobni to'xtatmaymiz
-        return
+    p = await _baza["characters"].find_one({"raqam": d["raqam"]})
+    await _baza["sozlamalar"].update_one({"_id": "event"}, {"$set": {"raqam": None}})
     _event_hisob = 0
+    if not p:
+        return
     await _baza["spawns"].update_one(
         {"_id": chat.id}, {"$set": {"char_id": p["_id"]}}, upsert=True
     )
@@ -341,7 +292,7 @@ async def event_sana(update, context):
         chat.id, p["file_id"],
         caption=(
             "✨━ ━━━━━━━━━ ━✨\n"
-            " ⛩️ EVENT COLLECTOR CHIQDI!\n"
+            " ⛩️ EVENT WAIFU CHIQDI!\n"
             f"🎗️ RANK : {_yulduz(p)}\n\n"
             "🐾   <code>/topish ism</code> 🇺🇿"
         ),
@@ -358,5 +309,3 @@ def ulash(ilova, baza, admin_id, rasmiy_guruh, yulduz_matni):
     _yulduz = yulduz_matni
     ilova.add_handler(CommandHandler("max", max_buyruq))
     ilova.add_handler(CommandHandler("event", event_buyruq))
-    ilova.add_handler(CommandHandler("eventtugat", event_tugat))
-    ilova.add_handler(CommandHandler("eventqosh", event_qosh))

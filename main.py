@@ -175,13 +175,9 @@ def kolleksiya_tugmasi(egasi, shaxsiy=False):
 
 
 async def tasodifiy_personaj(asosiy=False):
-    # Collector eventi faqat asosiy guruhda chiqadi
-    if asosiy and S.ol("event_oraliq") <= 0:
-        p = await maxevent.event_personaji()
-        if p:
-            return p
+    # Collector va MAX oddiy chiqishda umuman qatnashmaydi (Collector: maxevent.event_sana, /event)
     # Chiqish vaznlari /panel dan o'zgartiriladi (max faqat /max orqali)
-    vazn = {k: S.ol("w_" + k) for k in NODIRLIK if k != "max"}
+    vazn = {k: S.ol("w_" + k) for k in NODIRLIK if k not in ("max", "special")}
     kalitlar = [k for k in vazn if vazn[k] > 0]
     ehtimollar = [vazn[k] for k in kalitlar]
     for _ in range(10):

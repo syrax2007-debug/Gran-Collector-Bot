@@ -169,7 +169,7 @@ async def craft_qil(baza, uid, raqam):
         if u.get("craft_sana") == b and u.get("craft_n", 0) >= lim:
             return "limit", {}
         if u.get("coins", 0) < pul:
-            return "tanga_yetmaydi", {"narx": pul}
+            return "tanga_yetmaydi", {"narx": pul, "bor": u.get("coins", 0)}
         return "xato", {}
 
     async def qaytar(nusxa=0):
@@ -218,7 +218,7 @@ async def _royxat(uid, sahifa):
     q, tanga = await qolgan(_baza, uid)
     royxat = await mumkinlar(_baza, uid)
     qoidalar = "\n".join(
-        f"{BELGI[d]} {NOM[d]} → {BELGI[keyingi(d)]} {NOM[keyingi(d)]} : {soni(d)}× + 🪙 {narx(d)}"
+        f"{BELGI[d]} {NOM[d]} ➡️ {BELGI[keyingi(d)]} {NOM[keyingi(d)]} : {soni(d)}× + 🪙 {narx(d)}"
         for d in TARTIB[:-1]
     )
     bosh = (
@@ -234,7 +234,7 @@ async def _royxat(uid, sahifa):
     qator = []
     for p, n, m in royxat[sahifa * BETDA:(sahifa + 1) * BETDA]:
         d = daraja(p)
-        qator.append([_t(f"{BELGI[d]} {p['name']} ×{n} → {NOM[keyingi(d)]}", f"cr:s:{uid}:{p['raqam']}")])
+        qator.append([_t(f"{BELGI[d]} {p['name']} ×{n} ➡️ {NOM[keyingi(d)]}", f"cr:s:{uid}:{p['raqam']}")])
     if jami > 1:
         nav = []
         if sahifa > 0:
@@ -265,6 +265,11 @@ async def _tasdiq(egasi, raqam, uid):
                 f"🎯 Kerak : {kerak} ta\n"
                 f"❌ Yetmaydi : {kerak - bor} ta"), None
     qol, tanga = await qolgan(_baza, uid)
+    if qol <= 0:
+        return f"⏳ Bugungi craft limiti tugadi ({limit()}/{limit()}). Ertaga qayting", None
+    if tanga < narx(d):
+        return (f"💸 Tanga yetmaydi\n🪙 Kerak : {narx(d)}\n👛 Sizda : {tanga}\n"
+                f"❌ Yetmaydi : {narx(d) - tanga}"), None
     t = InlineKeyboardMarkup([[
         _t("✅ Craft qilish", f"cr:y:{egasi}:{raqam}"),
         _t("❌ Bekor", f"cr:x:{egasi}"),
@@ -272,7 +277,7 @@ async def _tasdiq(egasi, raqam, uid):
     return (
         f"{RAMKA}\n⚒️ Craft\n\n"
         f"🗽 {K(p['name'])}\n"
-        f"{BELGI[d]} {NOM[d]} → {BELGI[keyingi(d)]} {NOM[keyingi(d)]}"
+        f"{BELGI[d]} {NOM[d]} ➡️ {BELGI[keyingi(d)]} {NOM[keyingi(d)]}"
         + (f" (tasodifiy, {len(v)} xil)" if len(v) > 1 else "") + "\n"
         f"📦 Sizda : {bor} ta (kerak {kerak})\n"
         f"💰 To'lov : 🪙 {narx(d)}\n"
@@ -332,14 +337,19 @@ async def _tugma_ish(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("❌ Craft bekor qilindi")
         await q.answer()
         return
+    if amal != "y":
+        await q.answer("Eskirgan tugma. /craft 1234 yozing", show_alert=True)
+        return
     raqam = int(qism[3])
     kod, d = await craft_qil(_baza, egasi, raqam)
     if kod != "ok":
         xabar = {
-            "tanga_yetmaydi": f"💸 Tanga yetmaydi : kerak 🪙 {d.get('narx', '')}",
+            "tanga_yetmaydi": (f"💸 Tanga yetmaydi\n🪙 Kerak : {d.get('narx', 0)}\n👛 Sizda : {d.get('bor', 0)}\n"
+                               f"❌ Yetmaydi : {max(d.get('narx', 0) - d.get('bor', 0), 0)}"),
             "limit": "⏳ Bugungi craft limiti tugadi. Ertaga qayting !",
             "versiya_yoq": "⚠️ Bu waifuning yuqori daraja versiyasi yo'q",
-            "nusxa_yetmaydi": f"⚠️ Nusxa yetmaydi : kerak {d.get('kerak', '')}, bor {d.get('bor', '')}",
+            "nusxa_yetmaydi": (f"⚠️ Nusxa yetmaydi\n📦 Sizda : {d.get('bor', 0)} ta\n🎯 Kerak : {d.get('kerak', 0)} ta\n"
+                               f"❌ Yetmaydi : {max(d.get('kerak', 0) - d.get('bor', 0), 0)} ta"),
         }.get(kod, "❌ Xatolik, qayta urinib ko'ring. Hech narsa yo'qolmadi")
         await q.answer(xabar, show_alert=True)
         return
@@ -348,13 +358,13 @@ async def _tugma_ish(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_photo(
             m["file_id"],
             caption=(
-                f"{RAMKA}\n⚒️ Craft muvaffaqiyatli !\n\n"
+                f"{RAMKA}\n⚒️ Craft bajarildi !\n\n"
                 f"🫧 {K(q.from_user.first_name)}\n"
                 f"🗽 Ismi : {K(m['name'])}\n"
                 f"🎗️ RANK : {_yulduz(m)}\n"
                 f"👀 Manba : {K(m['anime'])}\n"
                 f"🔢 Raqam : {m.get('raqam', '?')}\n\n"
-                f"🔁 {d['kerak']}× {K(d['p']['name'])} → {BELGI[daraja(m)]} {NOM[daraja(m)]}\n"
+                f"🔁 {d['kerak']}× {K(d['p']['name'])} ➡️ {BELGI[daraja(m)]} {NOM[daraja(m)]}\n"
                 f"💰 To'lov : 🪙 {d['narx']}\n"
                 f"👛 Qoldiq : {d['coins']}"
             ),
