@@ -69,6 +69,7 @@ NODIRLIK = {
     "rare": ("🌟 SUPER", 25),
     "epic": ("💎 MEGA", 10),
     "legendary": ("🔥 ULTRA", 5),
+    "extra": ("🪐 EXTRA", 2),
     "special": ("⛩️ COLLECTOR", 0),
     "max": ("👑 MAX", 0),
 }
@@ -79,6 +80,7 @@ NODIRLIK_NOMLARI = {
     "super": "rare",
     "mega": "epic",
     "ultra": "legendary",
+    "extra": "extra",
     "collector": "special",
     "max": "max",
     "yaxshi": "common",
@@ -90,11 +92,12 @@ NODIRLIK_NOMLARI = {
     "afsonaviy": "legendary",
 }
 
-# Daraja yulduzlari (6 tadan)
+# Daraja yulduzlari (5 tadan). COLLECTOR va MAX yulduzsiz, alohida darajalar
 YULDUZ = {
-    "common": 1, "rare": 2, "epic": 3, "legendary": 4, "special": 5, "max": 6,
+    "common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5,
 }
-YULDUZ_JAMI = 6
+YULDUZ_JAMI = 5
+MAX_BELGI = "☆ ★ ✮ ★ ☆"
 # Oddiy chiqishdan chiqarib tashlanadigan darajalar
 YOPIQ_DARAJALAR = ["special", "Special", "max", "Max", "MAX"]
 
@@ -139,18 +142,29 @@ def nodirlik_belgisi(p):
     return NODIRLIK[kalit][0] if kalit in NODIRLIK else p["rarity"].upper()
 
 
-def yulduz_matni(p):
-    soni = YULDUZ.get(str(p["rarity"]).lower(), 1)
-    return "★" * soni + "☆" * (YULDUZ_JAMI - soni)
+def yulduz_matni(p, qator=False):
+    # qator=False : faqat qiymat (ro'yxatlar uchun)
+    # qator=True  : tayyor qalin sarlavhali qator (kartochkalar uchun)
+    k = str(p["rarity"]).lower()
+    if k == "max":
+        sarlavha, qiymat = "MAX", MAX_BELGI
+    elif k == "special":
+        sarlavha, qiymat = "Rarity", K(p.get("event") or "COLLECTOR")
+    else:
+        soni = YULDUZ.get(k, 1)
+        sarlavha, qiymat = "Rank", "★" * soni + "☆" * (YULDUZ_JAMI - soni)
+    if qator:
+        return f"🎗️ <b>{sarlavha}</b> : {qiymat}"
+    return qiymat
 
 
 def kartochka(p):
     # Inline natijalar uchun qisqa kartochka
     return (
-        f"🗽 Ismi : {ism_belgi(p)}\n"
-        f"🎗️ RANK : {yulduz_matni(p)}\n"
-        f"👀 Manba : {K(p['anime'])}\n"
-        f"🔢 Raqam : {p.get('raqam', '?')}"
+        f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+        f"{yulduz_matni(p, True)}\n"
+        f"👀 <b>Manba</b> : {K(p['anime'])}\n"
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}"
     )
 
 
@@ -363,9 +377,9 @@ async def bonus(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"{RAMKA}\n"
         "🎁 Xush kelibsiz bonusi !\n\n"
         f"🫧 {K(f.first_name)} sovg'a oldi !\n"
-        f"🗽 Ismi : {ism_belgi(p)}\n"
-        f"🎗️ RANK : {yulduz_matni(p)}\n"
-        f"👀 Manba : {K(p['anime'])}\n"
+        f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+        f"{yulduz_matni(p, True)}\n"
+        f"👀 <b>Manba</b> : {K(p['anime'])}\n"
         f"💰 Tanga : +{S.ol('xush_tanga')}\n\n"
         "🫶 Waifularni koring  /kolleksiya!"
     )
@@ -558,7 +572,7 @@ async def yuklash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     kalit = nodirlik_kaliti(nodirlik)
     if not kalit:
         await xabar.reply_text(
-            "Daraja: Elita, Super, Mega, Ultra, Collector yoki Max bo'lishi kerak."
+            "Daraja: Elita, Super, Mega, Ultra, Extra, Collector yoki Max bo'lishi kerak."
         )
         return
     event = None
@@ -622,7 +636,7 @@ async def xabarlarni_sanash(update: Update, context: ContextTypes.DEFAULT_TYPE):
         caption=(
             "✨━ ━━━━━━━━━ ━✨\n"
             " 💫YANGI PERSONAJ CHIQDI!\n"
-            f"🎗️ RANK : {yulduz_matni(p)}\n\n"
+            f"{yulduz_matni(p, True)}\n\n"
             "🐾   <code>/topish ism</code> 🇺🇿"
         ),
         parse_mode="HTML",
@@ -648,9 +662,9 @@ async def topish(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await haftalik.qosh(baza, f.id, "waifu", 1)
         matn = (
             f"🫧 {K(f.first_name)} waifuni topdi !\n\n"
-            f"🗽 Ismi : {ism_belgi(p)}\n"
-            f"🎗️ RANK : {yulduz_matni(p)}\n"
-            f"👀 Manba : {K(p['anime'])}\n"
+            f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+            f"{yulduz_matni(p, True)}\n"
+            f"👀 <b>Manba</b> : {K(p['anime'])}\n"
             "Kolleksiyangizga Qo'shildi !🤙\n\n"
             "🫶 Waifularni koring  /kolleksiya!"
         )
@@ -847,8 +861,8 @@ async def sovga(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"{RAMKA}\n"
         "🎁 Sovga\n\n"
         f"🫧 {eslatma(yuboruvchi)} ➜ {eslatma(oluvchi)}\n"
-        f"🗽 Ismi : {ism_belgi(tanlangan)}\n"
-        f"🎗️ RANK : {yulduz_matni(tanlangan)}\n\n"
+        f"🗽 <b>Ismi</b> : {ism_belgi(tanlangan)}\n"
+        f"{yulduz_matni(tanlangan, True)}\n\n"
         "Tasdiqlaysizmi ?",
         parse_mode="HTML",
         reply_markup=tugmalar,
@@ -904,50 +918,59 @@ async def sovga_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def inline_qidiruv(update: Update, context: ContextTypes.DEFAULT_TYPE):
     so_rov = update.inline_query
     matn = so_rov.query.strip().lower()
-    egasi_id = so_rov.from_user.id
-    # "u12345" ko'rinishidagi so'rov: boshqa odamning kolleksiyasi
-    m = re.match(r"^u(\d+)\s*(.*)$", matn)
+    # "u12345" ko'rinishi (kolleksiya tugmasi) : o'sha odamning kolleksiyasi.
+    # Aks holda : botdagi BARCHA waifular (yangi yuklanganlar ham)
+    m = re.match(r"^u(\d+)(?:\s+(.*))?$", matn)
+    egasi_id = None
     if m:
         egasi_id = int(m.group(1))
-        matn = m.group(2).strip()
-    idlar = [d["char_id"] async for d in kolleksiya.find({"user_id": egasi_id})]
-    if egasi_id == so_rov.from_user.id:
-        egasi_ismi = so_rov.from_user.first_name or "Foydalanuvchi"
-    else:
-        egasi_ismi = (await ismlar.ol(baza, [egasi_id])).get(egasi_id, "Foydalanuvchi")
+        matn = (m.group(2) or "").strip()
     nusxa = {}
-    for i in idlar:
-        nusxa[i] = nusxa.get(i, 0) + 1  # bir waifudan nechta borligi
-    topilgan = []
-    async for p in personajlar.find({"_id": {"$in": list(set(idlar))}}):
-        if matn and matn not in p["name"].lower():
-            continue
-        topilgan.append(p)
-    # Barqaror tartib: raqam bo'yicha. Telegram bir javobda 50 tagacha oladi,
-    # qolganini odam pastga aylantirganda offset bilan oladi
-    topilgan.sort(key=lambda p: (p.get("raqam", 0), str(p["_id"])))
+    egasi_ismi = ""
+    if egasi_id is not None:
+        idlar = [d["char_id"] async for d in kolleksiya.find({"user_id": egasi_id})]
+        if egasi_id == so_rov.from_user.id:
+            egasi_ismi = so_rov.from_user.first_name or "Foydalanuvchi"
+        else:
+            egasi_ismi = (await ismlar.ol(baza, [egasi_id])).get(egasi_id, "Foydalanuvchi")
+        for i in idlar:
+            nusxa[i] = nusxa.get(i, 0) + 1  # bir waifudan nechta borligi
+        shart = {"_id": {"$in": list(set(idlar))}}
+    else:
+        shart = {}
+    if matn:
+        shart["name"] = {"$regex": re.escape(matn), "$options": "i"}
     try:
         boshi = max(int(so_rov.offset or 0), 0)
     except ValueError:
         boshi = 0
-    qism = topilgan[boshi:boshi + 50]
-    natijalar = [
-        InlineQueryResultCachedPhoto(
+    # Barqaror tartib: raqam bo'yicha (bazada saralanadi, sahifalab olinadi).
+    # Telegram bir javobda 50 tagacha oladi, qolganini offset bilan
+    jami = await personajlar.count_documents(shart)
+    qism = [
+        p async for p in personajlar.find(shart)
+        .sort([("raqam", 1), ("_id", 1)]).skip(boshi).limit(50)
+    ]
+    natijalar = []
+    for p in qism:
+        if not p.get("file_id"):
+            continue
+        qosh = ""
+        if egasi_id is not None:
+            qosh = (
+                f"\n👤 <b>Egasi</b> : {K(egasi_ismi)}"
+                f"\n📦 <b>Kolleksiyada</b> : {nusxa.get(p['_id'], 1)} ta"
+            )
+        natijalar.append(InlineQueryResultCachedPhoto(
             id=str(p["_id"]),
             photo_file_id=p["file_id"],
-            caption=stil(
-                kartochka(p)
-                + f"\n👤 Egasi : {K(egasi_ismi)}"
-                + f"\n📦 Kolleksiyada : {nusxa.get(p['_id'], 1)} ta"
-            ),
+            caption=stil(kartochka(p) + qosh),
             parse_mode="HTML",
-        )
-        for p in qism
-    ]
-    keyingi = str(boshi + 50) if len(topilgan) > boshi + 50 else ""
+        ))
+    keyingi = str(boshi + 50) if jami > boshi + 50 else ""
     logging.info(
         "Inline: egasi=%s jami=%d offset=%d berildi=%d keyingi=%r",
-        egasi_id, len(topilgan), boshi, len(natijalar), keyingi,
+        egasi_id, jami, boshi, len(natijalar), keyingi,
     )
     try:
         await so_rov.answer(

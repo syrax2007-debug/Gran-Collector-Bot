@@ -187,7 +187,7 @@ async def tugat(bot, hid):
             rasm = p.get("file_id")
             tarif = (
                 f"⛩️ Sovrin : {html.escape(str(p['name']))} (Collector)\n"
-                f"🔢 Raqam : {p.get('raqam', '?')}\n"
+                f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
                 "Kolleksiyangizga qo'shildi ! 🫶"
             )
         elif s_["tur"] == "collector_yoq":

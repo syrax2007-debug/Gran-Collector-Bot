@@ -12,7 +12,7 @@ import qoshimcha
 # Mini App : kunlik waifu (web) va doimiy bildirishnomalar.
 # Bildirishnomalar yopilmaydi: har safar bazadagi hozirgi holat bo'yicha qayta tuziladi.
 TOSHKENT = timezone(timedelta(hours=5))
-NOM = {"common": "ELITA", "rare": "SUPER", "epic": "MEGA", "legendary": "ULTRA"}
+NOM = {"common": "ELITA", "rare": "SUPER", "epic": "MEGA", "legendary": "ULTRA", "extra": "EXTRA"}
 
 
 def _vaqt(soniya):

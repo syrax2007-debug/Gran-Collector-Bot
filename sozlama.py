@@ -12,6 +12,7 @@ RO = {
     "w_rare": (25, 0, 1000, "SUPER chiqish vazni"),
     "w_epic": (10, 0, 1000, "MEGA chiqish vazni"),
     "w_legendary": (5, 0, 1000, "ULTRA chiqish vazni"),
+    "w_extra": (2, 0, 1000, "EXTRA chiqish vazni"),
     "w_special": (0, 0, 1000, "COLLECTOR chiqish vazni"),
     # 🎁 Bonuslar
     "xush_tanga": (222, 0, 100000, "Xush kelibsiz tangasi"),
@@ -75,6 +76,7 @@ RO = {
     "narx_rare": (1500, 1, 100000000, "SUPER narxi"),
     "narx_epic": (3500, 1, 100000000, "MEGA narxi"),
     "narx_legendary": (8000, 1, 100000000, "ULTRA narxi"),
+    "narx_extra": (28000, 1, 100000000, "EXTRA narxi"),
     "narx_special": (12000, 1, 100000000, "COLLECTOR narxi"),
     "narx_max": (25000, 1, 100000000, "MAX narxi"),
     "trade_limit": (5, 0, 100, "Kunlik almashish soni"),
@@ -102,19 +104,17 @@ RO = {
     "craft_soni_common": (5, 2, 100, "Craft ELITA ➡️ SUPER : kerakli nusxa soni"),
     "craft_soni_rare": (5, 2, 100, "Craft SUPER ➡️ MEGA : kerakli nusxa soni"),
     "craft_soni_epic": (6, 2, 100, "Craft MEGA ➡️ ULTRA : kerakli nusxa soni"),
-    "craft_soni_legendary": (8, 2, 100, "Craft ULTRA ➡️ COLLECTOR : kerakli nusxa soni"),
-    "craft_soni_special": (10, 2, 100, "Craft COLLECTOR ➡️ MAX : kerakli nusxa soni"),
+    "craft_soni_legendary": (8, 2, 100, "Craft ULTRA ➡️ EXTRA : kerakli nusxa soni"),
     "craft_narx_common": (150, 0, 100000000, "Craft ELITA ➡️ SUPER : to'lov"),
     "craft_narx_rare": (400, 0, 100000000, "Craft SUPER ➡️ MEGA : to'lov"),
     "craft_narx_epic": (900, 0, 100000000, "Craft MEGA ➡️ ULTRA : to'lov"),
-    "craft_narx_legendary": (3500, 0, 100000000, "Craft ULTRA ➡️ COLLECTOR : to'lov"),
-    "craft_narx_special": (9000, 0, 100000000, "Craft COLLECTOR ➡️ MAX : to'lov"),
+    "craft_narx_legendary": (3500, 0, 100000000, "Craft ULTRA ➡️ EXTRA : to'lov"),
 }
 
 # Panel bo'limlari: (kalit, nomi, [sozlamalar])
 BOLIMLAR = [
     ("chiqish", "🎴 Chiqish",
-     ["oraliq", "w_common", "w_rare", "w_epic", "w_legendary", "w_special"]),
+     ["oraliq", "w_common", "w_rare", "w_epic", "w_legendary", "w_extra", "w_special"]),
     ("bonus", "🎁 Bonuslar",
      ["xush_tanga", "kunlik_bonus", "kunlik_qosh", "kunlik_seriya",
       "ruletka_limit", "ruletka_aralik", "ruletka_tanaffus",
@@ -132,7 +132,7 @@ BOLIMLAR = [
     ("slot5", "🎰 Slot 5x3", ["slot5_waifu_min", "slot5_kunlik", "slot5_jekpot_foiz"]),
     ("hafta", "🏆 Haftalik", ["hafta_2", "hafta_3"]),
     ("trade", "🔁 Trade va narx",
-     ["narx_common", "narx_rare", "narx_epic", "narx_legendary", "narx_special", "narx_max",
+     ["narx_common", "narx_rare", "narx_epic", "narx_legendary", "narx_extra", "narx_special", "narx_max",
       "trade_limit", "trade_muddat"]),
     ("sovga", "🎁 Sovga va ulashish",
      ["yangi_soat", "sovga_limit", "sovga_collector", "coin_limit"]),
@@ -143,12 +143,12 @@ BOLIMLAR = [
       "qlimit_common", "qlimit_rare", "qlimit_epic", "qlimit_legendary"]),
     ("craft", "⚒️ Craft",
      ["craft_limit", "craft_soni_common", "craft_soni_rare", "craft_soni_epic",
-      "craft_soni_legendary", "craft_soni_special", "craft_narx_common", "craft_narx_rare",
-      "craft_narx_epic", "craft_narx_legendary", "craft_narx_special"]),
+      "craft_soni_legendary", "craft_narx_common", "craft_narx_rare",
+      "craft_narx_epic", "craft_narx_legendary"]),
 ]
 SLOT_KALITLAR = ("s_w", "s_m", "s_s", "s_e", "s_j", "s_a", "s_b", "s_c")
 CLAIM_KALITLAR = ("claim_common", "claim_rare", "claim_epic", "claim_legendary")
-CHIQISH_KALITLAR = ("w_common", "w_rare", "w_epic", "w_legendary", "w_special")
+CHIQISH_KALITLAR = ("w_common", "w_rare", "w_epic", "w_legendary", "w_extra", "w_special")
 
 # ---- 9 karta: har bir kartaning sovrini shu urinish narxining foizi.
 # 200 = "2x" (narxning ikki baravari), qolganlari narxdan kam. Waifu kartasi SUPER beradi.
@@ -289,7 +289,7 @@ def oyin_narx(ishlatilgan):
 
 DARAJA_NOM = (
     ("common", "ELITA"), ("rare", "SUPER"), ("epic", "MEGA"),
-    ("legendary", "ULTRA"), ("special", "COLLECTOR"),
+    ("legendary", "ULTRA"), ("extra", "EXTRA"), ("special", "COLLECTOR"),
 )
 
 
@@ -354,8 +354,8 @@ def iqtisod():
             )
     if mx <= 0:
         ogoh.append("Do'kon eng baland narxi cheksiz: oddiy waifu COLLECTOR narxida turishi mumkin")
-    if narx["legendary"] >= narx["special"]:
-        ogoh.append("COLLECTOR narxi ULTRA dan yuqori bo'lishi kerak")
+    if narx["legendary"] >= narx["extra"]:
+        ogoh.append("EXTRA narxi ULTRA dan yuqori bo'lishi kerak")
     return {
         "narx": narx, "hafta_bonus": hafta_bonus, "rul_bir": rul_bir, "rul_kun": rul_kun, "rul_soni_kun": rul_soni_kun,
         "slot_waifu": slot_waifu, "slot_tanga": slot_tanga, "slot_jami": slot_jami,

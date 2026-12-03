@@ -8,6 +8,7 @@ DARAJA_EMOJI = {
     "rare": "🌟",  # SUPER
     "epic": "💎",  # MEGA
     "legendary": "🔥",  # ULTRA
+    "extra": "🪐",  # EXTRA
     "special": "⛩️",  # COLLECTOR
     "max": "👑",  # MAX
 }

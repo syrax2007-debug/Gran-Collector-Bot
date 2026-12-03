@@ -14,11 +14,11 @@ import sozlama as S
 # Keyingi daraja versiyasi bazada bo'lmasa, hech narsa olinmaydi.
 # Narx, soni va kunlik limit /panel -> Craft bo'limidan o'zgartiriladi.
 TOSHKENT = timezone(timedelta(hours=5))
-TARTIB = ("common", "rare", "epic", "legendary", "special", "max")
+TARTIB = ("common", "rare", "epic", "legendary", "extra")
 NOM = {"common": "ELITA", "rare": "SUPER", "epic": "MEGA",
-       "legendary": "ULTRA", "special": "COLLECTOR", "max": "MAX"}
+       "legendary": "ULTRA", "extra": "EXTRA", "special": "COLLECTOR", "max": "MAX"}
 BELGI = {"common": "💠", "rare": "🌟", "epic": "💎",
-         "legendary": "🔥", "special": "⛩️", "max": "👑"}
+         "legendary": "🔥", "extra": "🪐", "special": "⛩️", "max": "👑"}
 RAMKA = "✨━ ━━━━━━━━━ ━✨"
 BETDA = 6
 
@@ -49,9 +49,9 @@ def keyingi(d):
 ZAXIRA = {
     "craft_limit": 3,
     "craft_soni_common": 5, "craft_soni_rare": 5, "craft_soni_epic": 6,
-    "craft_soni_legendary": 8, "craft_soni_special": 10,
+    "craft_soni_legendary": 8,
     "craft_narx_common": 150, "craft_narx_rare": 400, "craft_narx_epic": 900,
-    "craft_narx_legendary": 3500, "craft_narx_special": 9000,
+    "craft_narx_legendary": 3500,
 }
 
 
@@ -360,10 +360,10 @@ async def _tugma_ish(update: Update, context: ContextTypes.DEFAULT_TYPE):
             caption=(
                 f"{RAMKA}\n⚒️ Craft bajarildi !\n\n"
                 f"🫧 {K(q.from_user.first_name)}\n"
-                f"🗽 Ismi : {K(m['name'])}\n"
-                f"🎗️ RANK : {_yulduz(m)}\n"
-                f"👀 Manba : {K(m['anime'])}\n"
-                f"🔢 Raqam : {m.get('raqam', '?')}\n\n"
+                f"🗽 <b>Ismi</b> : {K(m['name'])}\n"
+                f"{_yulduz(m, True)}\n"
+                f"👀 <b>Manba</b> : {K(m['anime'])}\n"
+                f"🔢 <b>Raqam</b> : {m.get('raqam', '?')}\n\n"
                 f"🔁 {d['kerak']}× {K(d['p']['name'])} ➡️ {BELGI[daraja(m)]} {NOM[daraja(m)]}\n"
                 f"💰 To'lov : 🪙 {d['narx']}\n"
                 f"👛 Qoldiq : {d['coins']}"

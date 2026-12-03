@@ -432,7 +432,7 @@ async def spawn(update: Update, context: ContextTypes.DEFAULT_TYPE):
         caption=(
             f"{RAMKA}\n"
             " 💫YANGI PERSONAJ CHIQDI!\n"
-            f"🎗️ RANK : {_yulduz(p)}\n\n"
+            f"{_yulduz(p, True)}\n\n"
             "🐾   <code>/topish ism</code> 🇺🇿"
         ),
         parse_mode="HTML",

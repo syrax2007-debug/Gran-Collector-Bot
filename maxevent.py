@@ -110,7 +110,7 @@ async def _max_chiqar(context, chat_id):
         caption=(
             "✨━ ━━━━━━━━━ ━✨\n"
             " 👑 MAX PERSONAJ CHIQDI!\n"
-            f"🎗️ RANK : {_yulduz(p)}\n\n"
+            f"{_yulduz(p, True)}\n\n"
             "🐾   <code>/topish ism</code> 🇺🇿"
         ),
         parse_mode="HTML",
@@ -293,7 +293,7 @@ async def event_sana(update, context):
         caption=(
             "✨━ ━━━━━━━━━ ━✨\n"
             " ⛩️ EVENT WAIFU CHIQDI!\n"
-            f"🎗️ RANK : {_yulduz(p)}\n\n"
+            f"{_yulduz(p, True)}\n\n"
             "🐾   <code>/topish ism</code> 🇺🇿"
         ),
         parse_mode="HTML",

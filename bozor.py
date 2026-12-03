@@ -3,6 +3,7 @@ import logging
 import math
 import time
 import uuid
+from royxat import ism_belgi
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes
 from stil import stil
@@ -14,14 +15,14 @@ import sozlama as S
 # Narx qoidasi o'zgarsa, qoidaga mos kelmay qolgan e'lonlar avtomatik bekor bo'ladi (waifu egasiga qaytadi).
 # E'lon qo'yilganda waifu sotuvchi kolleksiyasidan chiqib do'konga o'tadi (bekor qilsa qaytadi).
 # Bot (/dokon, /sotish, /elonlarim) ham, Mini App (api.py) ham shu yerdagi funksiyalarni ishlatadi.
-SOTILADI = ("common", "rare", "epic", "legendary", "special")
+SOTILADI = ("common", "rare", "epic", "legendary", "extra", "special")
 NOMLAR = {
     "common": "ELITA", "rare": "SUPER", "epic": "MEGA",
-    "legendary": "ULTRA", "special": "COLLECTOR", "max": "MAX",
+    "legendary": "ULTRA", "extra": "EXTRA", "special": "COLLECTOR", "max": "MAX",
 }
 BELGI = {
     "common": "💠", "rare": "🌟", "epic": "💎", "legendary": "🔥",
-    "special": "⛩️", "max": "👑",
+    "extra": "🪐", "special": "⛩️", "max": "👑",
 }
 SAHIFA = 8
 RAMKA = "✨━ ━━━━━━━━━ ━✨"
@@ -361,7 +362,7 @@ async def sotish(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"{RAMKA}\n"
         "🏪 E'lon qo'yildi !\n\n"
         f"🗽 {K(p['name'])} • {_yulduz(p)}\n"
-        f"🔢 Raqam : {p.get('raqam', '?')}\n"
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
         f"💰 Narx : 🪙 {narx}\n\n"
         "Bekor qilish : /elonlarim",
         parse_mode="HTML",
@@ -429,10 +430,10 @@ async def bozor_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(
             f"{RAMKA}\n"
             "🛒 Sotib olasizmi ?\n\n"
-            f"🗽 Ismi : {K(p['name'])}\n"
-            f"🎗️ RANK : {_yulduz(p)}\n"
-            f"👀 Manba : {K(p['anime'])}\n"
-            f"🔢 Raqam : {p.get('raqam', '?')}\n\n"
+            f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+            f"{_yulduz(p, True)}\n"
+            f"👀 <b>Manba</b> : {K(p['anime'])}\n"
+            f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n\n"
             f"💰 Narx : 🪙 {e['narx']}\n"
             f"🫧 Sotuvchi : {K(e.get('ism', ''))}",
             reply_markup=t, parse_mode="HTML",
@@ -455,9 +456,9 @@ async def bozor_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"{RAMKA}\n"
                 "🛒 Sotib olindi !\n\n"
                 f"🫧 {K(q.from_user.first_name)}\n"
-                f"🗽 Ismi : {K(p['name'])}\n"
-                f"🎗️ RANK : {_yulduz(p)}\n"
-                f"🔢 Raqam : {p.get('raqam', '?')}\n\n"
+                f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+                f"{_yulduz(p, True)}\n"
+                f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n\n"
                 f"💰 Narx : 🪙 {d['narx']}\n"
                 f"👛 Qoldiq : {d['coins']}"
             ),

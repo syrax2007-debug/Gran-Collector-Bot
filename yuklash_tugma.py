@@ -31,7 +31,7 @@ def _qator(tugmalar, n):
 
 def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
     chars = baza["characters"]
-    TARTIB = ["common", "rare", "epic", "legendary", "special", "max"]
+    TARTIB = ["common", "rare", "epic", "legendary", "extra", "special", "max"]
 
     def holat(context):
         return context.user_data.get(KALIT)

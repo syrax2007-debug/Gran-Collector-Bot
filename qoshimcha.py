@@ -3,6 +3,7 @@ import logging
 import random
 import time
 import uuid
+from royxat import ism_belgi
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from telegram import (
@@ -69,7 +70,7 @@ async def _bot_nomi(bot):
 # ---------- /narx ----------
 async def narx_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
     qatorlar = []
-    for k in ("common", "rare", "epic", "legendary", "special", "max"):
+    for k in ("common", "rare", "epic", "legendary", "extra", "special", "max"):
         belgi = _nodirlik[k][0] if k in _nodirlik else k.upper()
         izoh = (
             "  (almashilmaydi)" if k in ALMASHMAYDI
@@ -134,10 +135,10 @@ async def claim(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"{_ramka}\n"
             "🎁 Kunlik waifu !\n\n"
             f"🫧 {K(f.first_name)} waifu oldi !\n"
-            f"🗽 Ismi : {K(p['name'])}\n"
-            f"🎗️ RANK : {_yulduz(p)}\n"
-            f"👀 Manba : {K(p['anime'])}\n"
-            f"🔢 Raqam : {p.get('raqam', '?')}\n\n"
+            f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+            f"{_yulduz(p, True)}\n"
+            f"👀 <b>Manba</b> : {K(p['anime'])}\n"
+            f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n\n"
             "🌙 Ertaga yana qayting !"
         ),
         parse_mode="HTML",
@@ -191,7 +192,7 @@ async def profil(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     qator = " ".join(
         f"{_nodirlik[k][0].split()[0]} {darajalar.get(k, 0)}"
-        for k in ("common", "rare", "epic", "legendary", "special", "max")
+        for k in ("common", "rare", "epic", "legendary", "extra", "special", "max")
         if k in _nodirlik
     )
     matn = (
@@ -234,7 +235,7 @@ async def profil(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def _yulduz_son(p):
-    return {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "special": 5, "max": 6}.get(kalit(p), 1)
+    return {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5, "special": 6, "max": 7}.get(kalit(p), 1)
 
 
 # ---------- /trade ----------

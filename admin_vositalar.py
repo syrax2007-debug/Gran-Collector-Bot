@@ -61,7 +61,7 @@ ADMIN_BOLIMLAR = {
           "Bekor: /yuklash_bekor\n\n"
           "✍️ <b>Tez usul:</b> rasm yuboring, izohga yozing:\n"
           "<code>/yuklash Ism | Manba | Daraja</code>\n"
-          "Daraja: Elita, Super, Mega, Ultra, Collector yoki Max\n\n"
+          "Daraja: Elita, Super, Mega, Ultra, Extra, Collector yoki Max\n\n"
           "⛩️ Collector uchun event nomi ham kerak:\n"
           "<code>/yuklash Ism | Manba | Collector | Event nomi</code>\n"
           "(masalan: Qish 2026, Yoz, Halloween)"),
@@ -72,6 +72,7 @@ ADMIN_BOLIMLAR = {
           "<code>/ochirish 4821</code> — o'chirish\n"
           "<code>/tahrirlash 4821 | Ism | Manba | Nodirlik</code>\n"
           "(o'zgarmasin desangiz - yozing)\n"
+          "<code>/tahrirlash 4821</code> — darajani <b>tugmalar</b> bilan o'zgartirish\n"
           "<code>/spawn 4821</code> — guruhda waifu chiqarish\n"
           "<code>/eventochir Eski | Yangi</code>"),
     "o": ("👤 Odamlar",
@@ -344,18 +345,89 @@ async def ochirish_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ---------- /tahrirlash ----------
+def _tahrir_matni(p):
+    k = str(p["rarity"]).lower()
+    return (
+        "✏️ <b>Darajani tanlang</b>\n\n"
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
+        f"🗽 <b>Ismi</b> : {html.escape(str(p['name']))}\n"
+        f"👀 <b>Manba</b> : {html.escape(str(p['anime']))}\n"
+        f"💎 <b>Hozirgi daraja</b> : {_nodirlik.get(k, (k,))[0]}"
+        + (f"\n🎪 <b>Event</b> : {html.escape(str(p['event']))}" if p.get("event") else "")
+    )
+
+
+def _daraja_tugmalari(p):
+    joriy = str(p["rarity"]).lower()
+    qatorlar, qator = [], []
+    for k, (nom, _) in _nodirlik.items():
+        belgi = "✅ " if k == joriy else ""
+        qator.append(InlineKeyboardButton(
+            belgi + nom, callback_data=f"td:{p['_id']}:{k}"
+        ))
+        if len(qator) == 2:
+            qatorlar.append(qator)
+            qator = []
+    if qator:
+        qatorlar.append(qator)
+    qatorlar.append([InlineKeyboardButton("❌ Yopish", callback_data="td:x")])
+    return InlineKeyboardMarkup(qatorlar)
+
+
+async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    if q.from_user.id != _admin_id:
+        await q.answer("Faqat admin", show_alert=True)
+        return
+    qism = q.data.split(":")
+    if qism[1] == "x":
+        await q.message.delete()
+        await q.answer()
+        return
+    p = await _baza["characters"].find_one({"_id": ObjectId(qism[1])})
+    yangi_k = qism[2]
+    if not p or yangi_k not in _nodirlik:
+        await q.answer("Waifu topilmadi", show_alert=True)
+        return
+    if yangi_k == "special" and not p.get("event"):
+        await q.answer(
+            "Collector uchun event nomi kerak (bu waifuda event nomi yo'q).",
+            show_alert=True,
+        )
+        return
+    await _baza["characters"].update_one({"_id": p["_id"]}, {"$set": {"rarity": yangi_k}})
+    p["rarity"] = yangi_k
+    await q.edit_message_caption(
+        caption=_tahrir_matni(p), parse_mode="HTML",
+        reply_markup=_daraja_tugmalari(p),
+    )
+    await q.answer("✅ " + _nodirlik[yangi_k][0])
+
+
 async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not admin_mi(update) or not shaxsiy_mi(update):
         return
     xabar = update.message
     matn = re.sub(r"^/\w+(@\w+)?", "", xabar.text or "").strip()
     qismlar = [q.strip() for q in matn.split("|")]
+    if len(qismlar) == 1 and qismlar[0]:
+        # Faqat raqam/ism : daraja tugmalari
+        p = await personaj_top(qismlar[0])
+        if not p:
+            await xabar.reply_text("🔍 Bunday waifu topilmadi")
+            return
+        await xabar.reply_photo(
+            p["file_id"], caption=_tahrir_matni(p), parse_mode="HTML",
+            reply_markup=_daraja_tugmalari(p),
+        )
+        return
     if len(qismlar) != 4:
         await xabar.reply_text(
             "✏️ Tahrirlash :\n"
             "<code>/tahrirlash 4821 | Ism | Manba | Nodirlik</code>\n"
             "O'zgarmasin desangiz - yozing, masalan:\n"
-            "<code>/tahrirlash 4821 | - | - | Mega</code>",
+            "<code>/tahrirlash 4821 | - | - | Mega</code>\n"
+            "Daraja tugmalari uchun: <code>/tahrirlash 4821</code>",
             parse_mode="HTML",
         )
         return
@@ -373,7 +445,7 @@ async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
         k = _kalit(nodirlik)
         if not k:
             await xabar.reply_text(
-                "❌ Nodirlik : Yaxshi, Ajoyib, Super, Mega yoki Maxsus"
+                "❌ Daraja : Elita, Super, Mega, Ultra, Extra, Collector yoki Max"
             )
             return
         yangi["rarity"] = k
@@ -384,10 +456,10 @@ async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     p = await _baza["characters"].find_one({"_id": p["_id"]})
     await xabar.reply_text(
         "✅ Yangilandi\n\n"
-        f"🔢 Raqam : {p.get('raqam', '?')}\n"
-        f"🗽 Ismi : {html.escape(str(p['name']))}\n"
-        f"👀 Manba : {html.escape(str(p['anime']))}\n"
-        f"💎 Nodirlik : {_nodirlik.get(str(p['rarity']).lower(), ('?',))[0]}",
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
+        f"🗽 <b>Ismi</b> : {html.escape(str(p['name']))}\n"
+        f"👀 <b>Manba</b> : {html.escape(str(p['anime']))}\n"
+        f"💎 <b>Daraja</b> : {_nodirlik.get(str(p['rarity']).lower(), ('?',))[0]}",
         parse_mode="HTML",
     )
 
@@ -529,4 +601,5 @@ def ulash(ilova, baza, admin_id, nodirlik_kaliti, nodirlik):
         )
     )
     ilova.add_handler(CallbackQueryHandler(ochirish_tugma, pattern=r"^oc:"))
+    ilova.add_handler(CallbackQueryHandler(daraja_tugma, pattern=r"^td:"))
     ilova.add_handler(CallbackQueryHandler(tiklash_tugma, pattern=r"^tz:"))

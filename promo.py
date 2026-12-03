@@ -150,9 +150,9 @@ def ulash(ilova, baza, ADMIN_ID, RASMIY_GURUH, yulduz_matni):
                         "👑 <b>PROMO KOD TOPILDI!</b>\n\n"
                         f"🫧 <a href=\"tg://user?id={u.id}\">{html.escape(u.first_name or 'Foydalanuvchi')}</a> "
                         "MAX waifuni qo'lga kiritdi!\n"
-                        f"🗽 Ismi : {ism_belgi(p)}\n"
-                        f"🎗️ RANK : {yulduz_matni(p)}\n"
-                        f"🔢 Raqam : {p.get('raqam', '?')}"
+                        f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+                        f"{yulduz_matni(p, True)}\n"
+                        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}"
                     ),
                     parse_mode="HTML",
                 )

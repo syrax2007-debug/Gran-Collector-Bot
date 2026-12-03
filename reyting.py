@@ -1,6 +1,7 @@
 import html
 import math
 import re
+from royxat import ism_belgi
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -23,6 +24,7 @@ DARAJA = {
     "rare": "Super 🌟",
     "epic": "Mega 💎",
     "legendary": "Ultra 🔥",
+    "extra": "Extra 🪐",
     "special": "Collector ⛩️",
     "max": "Max 👑",
 }
@@ -126,10 +128,10 @@ async def _ega_korinishi(p, sahifa, bot, chat_id):
         qatorlar = "Hali hech kimda yo'q"
     daraja = DARAJA.get(str(p["rarity"]).lower(), str(p["rarity"]))
     matn = (
-        f"🗽 Ismi : {toza(p['name'])}\n"
-        f"🎗️ Daraja : {daraja}\n"
-        f"👀 Manba : {toza(p['anime'])}\n"
-        f"🔢 Raqam : {p.get('raqam', '?')}\n\n"
+        f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+        f"{_daraja_qator(p)}\n"
+        f"👀 <b>Manba</b> : {toza(p['anime'])}\n"
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n\n"
         f"👑 Egalari ({jami_ega} kishi) • {sahifa + 1}/{sahifalar}:\n{qatorlar}"
     )
     tugma = None
@@ -191,16 +193,29 @@ async def ega_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ---------- /waifu : waifu haqida to'liq ma'lumot ----------
-YULDUZ = {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "special": 5, "max": 6}
+YULDUZ = {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5}
+
+
+def _daraja_qator(p):
+    k = str(p["rarity"]).lower()
+    if k == "max":
+        return "🎗️ <b>MAX</b> : ☆ ★ ✮ ★ ☆"
+    if k == "special":
+        return f"🎗️ <b>Rarity</b> : {toza(p.get('event') or 'COLLECTOR')}"
+    y = YULDUZ.get(k, 1)
+    return (
+        f"🎗️ <b>Daraja</b> : {DARAJA.get(k, str(p['rarity']))}  "
+        + "★" * y + "☆" * (5 - y)
+    )
 
 
 def _waifu_matni(p):
     k = str(p["rarity"]).lower()
     return (
-        f"🗽 Ismi : {toza(p['name'])}\n"
-        f"🎗️ Daraja : {DARAJA.get(k, str(p['rarity']))}\n"
-        f"👀 Manba : {toza(p['anime'])}\n"
-        f"🔢 Raqam : {p.get('raqam', '?')}"
+        f"🗽 <b>Ismi</b> : {ism_belgi(p)}\n"
+        f"{_daraja_qator(p)}\n"
+        f"👀 <b>Manba</b> : {toza(p['anime'])}\n"
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}"
     )
 
 
@@ -266,11 +281,10 @@ async def waifu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     k = str(p["rarity"]).lower()
     yulduz = YULDUZ.get(k, 1)
     qator = [
-        f"🗽 Ismi : {toza(p['name'])}",
-        f"🔢 Raqam : {p.get('raqam', '?')}",
-        f"🎗️ Daraja : {DARAJA.get(k, str(p['rarity']))}  "
-        + "★" * yulduz + "☆" * (6 - yulduz),
-        f"👀 Manba : {toza(p['anime'])}",
+        f"🗽 <b>Ismi</b> : {ism_belgi(p)}",
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}",
+        _daraja_qator(p),
+        f"👀 <b>Manba</b> : {toza(p['anime'])}",
     ]
     if p.get("event"):
         qator.append(f"🎪 Event : {toza(p['event'])}")

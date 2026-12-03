@@ -90,6 +90,7 @@ def kartochka_json(p):
         "anime": p["anime"],
         "rarity": p["rarity"],
         "raqam": p.get("raqam"),
+        "event": p.get("event") or "",
         "image": f"/api/photo/{p['_id']}",
     }
 
@@ -235,7 +236,7 @@ async def me_api(request):
         "slot5_jp": {n: slot5.jekpot_summa(d, 100) for n, d, _ in slot5.TB_JEKPOT},
         "ref_kutilmoqda": kutilmoqda,
         "ref_tanga": S.ol("referal_tanga"),
-        "narxlar": {k: S.ol("narx_" + k) for k in ("common", "rare", "epic", "legendary", "special", "max")},
+        "narxlar": {k: S.ol("narx_" + k) for k in ("common", "rare", "epic", "legendary", "extra", "special", "max")},
         "oyin_narxlari": [S.ol("g6_narx")] * S.ol("g6_kunlik"),
         "oyin_daraja": S.OYIN_DARAJA,
         "slot": slot_holat(u, tolangan),
