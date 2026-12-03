@@ -18,7 +18,7 @@
   --on1:color-mix(in srgb,var(--neon3) 85%,#000); --on2:color-mix(in srgb,var(--neon3) 22%,#000);
   --dark:#050d10; --glass:color-mix(in srgb,var(--t1) calc(42% * var(--op)),transparent); --glass2:rgba(0,0,0,.4);
   --text:#fff; --muted:color-mix(in srgb,var(--neon2) 24%,#c8c8c8); --gold:#ffd24a;
-  --c1:#3ddc84; --c2:#3aa0ff; --c3:#c8102e; --c4:#ff9a1a; --c5:#22e6e0; --c6:#ffd24a;
+  --c1:#3ddc84; --c2:#3aa0ff; --c3:#c8102e; --c4:#ff9a1a; --c5:#22e6e0; --c6:#ffd24a; --c7:#c77dff;
   --glow:0 0 5px var(--neon),0 0 14px color-mix(in srgb,var(--neon) 70%,transparent);
   --head:"Orbitron","Segoe UI",Arial,sans-serif; --body:"Rajdhani","Segoe UI",Arial,sans-serif;
 }
@@ -690,11 +690,13 @@ $("nav").addEventListener("click", function (e) {
 
 /* ---------- Ma'lumotlar ---------- */
 var RAR = {
-  1: { n: "ELITA" }, 2: { n: "SUPER" }, 3: { n: "MEGA" }, 4: { n: "ULTRA" }, 5: { n: "COLLECTOR" }, 6: { n: "MAX" },
+  1: { n: "ELITA" }, 2: { n: "SUPER" }, 3: { n: "MEGA" }, 4: { n: "ULTRA" }, 5: { n: "COLLECTOR" }, 6: { n: "MAX" }, 7: { n: "EXTRA" },
 };
-var RMAP = { common: 1, rare: 2, epic: 3, legendary: 4, special: 5, max: 6 };
+var RMAP = { common: 1, rare: 2, epic: 3, legendary: 4, special: 5, max: 6, extra: 7 };
 function starsOf(r) {
-  return "★".repeat(r) + "☆".repeat(6 - r);
+  if (r === 7) r = 5;
+  if (r > 4) return "";
+  return "★".repeat(r) + "☆".repeat(5 - r);
 }
 
 var DEMO = [
@@ -723,7 +725,7 @@ function toItem(x) {
   return {
     id: x.id, name: x.name, anime: x.anime,
     r: RMAP[String(x.rarity).toLowerCase()] || 1, heart: !!x.heart,
-    raqam: x.raqam, count: x.count || 1,
+    raqam: x.raqam, event: x.event || "", count: x.count || 1,
     image: x.image ? (/^data:/.test(x.image) ? x.image : API_URL + x.image) : "",
   };
 }
@@ -745,9 +747,14 @@ function miniCard(it, i) {
     '<span class="nm">' + esc(it.name) + '</span><span class="mn">' + esc(it.anime) + '</span></div>';
 }
 
+function rarityOf(it) {
+  if (it.r === 6) return "MAX ☆ ★ ✮ ★ ☆";
+  if (it.r === 5) return "RARITY: " + esc(it.event || "COLLECTOR");
+  return "RANK: " + esc(RAR[it.r].n) + ' · ' + starsOf(it.r);
+}
 function infoBlock(it) {
   return '<div class="mname">' + esc(it.name) + '</div>' +
-    '<div class="msub">' + esc(RAR[it.r].n) + ' · ' + starsOf(it.r) + '<br>MANBA: ' + esc(it.anime) +
+    '<div class="msub">' + rarityOf(it) + '<br>MANBA: ' + esc(it.anime) +
     (it.raqam ? '<br>№ ' + esc(it.raqam) : "") + '</div>';
 }
 
@@ -891,7 +898,7 @@ async function toggleHeart(it) {
 
 function chips() {
   var h = '<button class="chip ' + (filter === 0 ? "on" : "") + '" data-k="0">HAMMASI</button>';
-  [1, 2, 3, 4, 5, 6].forEach(function (k) {
+  [1, 2, 3, 4, 7, 5, 6].forEach(function (k) {
     h += '<button class="chip ' + (filter === k ? "on" : "") + '" data-k="' + k + '" style="--rc:var(--c' + k + ')">' + RAR[k].n + '</button>';
   });
   $("chips").innerHTML = h;
@@ -998,7 +1005,7 @@ async function sotibOl(k) {
 }
 
 /* ---------- Do'kon (o'yinchilar savdosi) ---------- */
-var RKEY = { 1: "common", 2: "rare", 3: "epic", 4: "legendary", 5: "special" };
+var RKEY = { 1: "common", 2: "rare", 3: "epic", 4: "legendary", 5: "special", 7: "extra" };
 var BZ = { elonlar: [], oraliq: {}, limit: 3, qulf: 0, filter: 0, sahifa: 0, yuklandi: false, q: "", token: 0 };
 function bzMos(x, q) {
   // Qidiruv: faqat raqam bo'lsa raqam bo'yicha, aks holda ism yoki manba ichidan
@@ -1033,7 +1040,7 @@ function bzXato(er, d) {
 }
 function bzChips() {
   var h = '<button class="chip ' + (BZ.filter === 0 ? "on" : "") + '" data-bk="0">HAMMASI</button>';
-  [1, 2, 3, 4, 5].forEach(function (k) {
+  [1, 2, 3, 4, 7, 5].forEach(function (k) {
     h += '<button class="chip ' + (BZ.filter === k ? "on" : "") + '" data-bk="' + k + '" style="--rc:var(--c' + k + ')">' + RAR[k].n + '</button>';
   });
   h += '<button class="chip ' + (BZ.filter === 9 ? "on" : "") + '" data-bk="9">MENING</button>';
@@ -1067,7 +1074,7 @@ async function loadBozor() {
     if (!BZ.yuklandi) {
       BZ.yuklandi = true;
       BZ.elonlar = bzDemo();
-      BZ.oraliq = { common: { min: 350, max: 550 }, rare: { min: 1050, max: 1650 }, epic: { min: 2450, max: 3850 }, legendary: { min: 5600, max: 8800 }, special: { min: 9600, max: 13200 } };
+      BZ.oraliq = { common: { min: 350, max: 550 }, rare: { min: 1050, max: 1650 }, epic: { min: 2450, max: 3850 }, legendary: { min: 5600, max: 8800 }, extra: { min: 19600, max: 30800 }, special: { min: 9600, max: 13200 } };
     }
     bzRender();
     return;
@@ -1247,8 +1254,8 @@ function gameInfo() {
   $("ginfo").innerHTML = t;
 }
 
-var IK = { common: "💠", rare: "🌟", epic: "💎", legendary: "🔥", special: "⛩️" };
-var NM = { common: "ELITA", rare: "SUPER", epic: "MEGA", legendary: "ULTRA", special: "COLLECTOR" };
+var IK = { common: "💠", rare: "🌟", epic: "💎", legendary: "🔥", extra: "🪐", special: "⛩️" };
+var NM = { common: "ELITA", rare: "SUPER", epic: "MEGA", legendary: "ULTRA", extra: "EXTRA", special: "COLLECTOR" };
 
 function g6Goster(el, c) {
   el.classList.add("open");
