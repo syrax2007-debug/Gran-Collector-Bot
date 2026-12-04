@@ -69,7 +69,7 @@ NODIRLIK = {
     "rare": ("🌟 SUPER", 25),
     "epic": ("💎 MEGA", 10),
     "legendary": ("🔥 ULTRA", 5),
-    "extra": ("🪐 EXTRA", 2),
+    "extra": ("🔮 EXTRA", 2),
     "special": ("⛩️ COLLECTOR", 0),
     "max": ("👑 MAX", 0),
 }

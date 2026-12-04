@@ -18,7 +18,7 @@ TARTIB = ("common", "rare", "epic", "legendary", "extra")
 NOM = {"common": "ELITA", "rare": "SUPER", "epic": "MEGA",
        "legendary": "ULTRA", "extra": "EXTRA", "special": "COLLECTOR", "max": "MAX"}
 BELGI = {"common": "💠", "rare": "🌟", "epic": "💎",
-         "legendary": "🔥", "extra": "🪐", "special": "⛩️", "max": "👑"}
+         "legendary": "🔥", "extra": "🔮", "special": "⛩️", "max": "👑"}
 RAMKA = "✨━ ━━━━━━━━━ ━✨"
 BETDA = 6
 

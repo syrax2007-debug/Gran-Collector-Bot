@@ -24,7 +24,7 @@ DARAJA = {
     "rare": "Super 🌟",
     "epic": "Mega 💎",
     "legendary": "Ultra 🔥",
-    "extra": "Extra 🪐",
+    "extra": "Extra 🔮",
     "special": "Collector ⛩️",
     "max": "Max 👑",
 }

@@ -22,7 +22,7 @@ NOMLAR = {
 }
 BELGI = {
     "common": "💠", "rare": "🌟", "epic": "💎", "legendary": "🔥",
-    "extra": "🪐", "special": "⛩️", "max": "👑",
+    "extra": "🔮", "special": "⛩️", "max": "👑",
 }
 SAHIFA = 8
 RAMKA = "✨━ ━━━━━━━━━ ━✨"
