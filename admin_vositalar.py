@@ -477,6 +477,63 @@ async def tahrir_matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     raise ApplicationHandlerStop
 
 
+async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not admin_mi(update) or not shaxsiy_mi(update):
+        return
+    xabar = update.message
+    matn = re.sub(r"^/\w+(@\w+)?", "", xabar.text or "").strip()
+    qismlar = [q.strip() for q in matn.split("|")]
+    if len(qismlar) == 1 and qismlar[0]:
+        # Faqat raqam/ism : tugmali tahrirlash
+        p = await personaj_top(qismlar[0])
+        if not p:
+            await xabar.reply_text("🔍 Bunday waifu topilmadi")
+            return
+        await xabar.reply_photo(
+            p["file_id"], caption=_tahrir_matni(p), parse_mode="HTML",
+            reply_markup=_daraja_tugmalari(p),
+        )
+        return
+    if len(qismlar) != 4:
+        await xabar.reply_text(
+            "✏️ Tahrirlash :\n"
+            "<code>/tahrirlash 4821</code> — tugmalar bilan (ism, manba, daraja, event/category)\n\n"
+            "Yoki bir qatorda:\n"
+            "<code>/tahrirlash 4821 | Ism | Manba | Daraja</code>\n"
+            "O'zgarmasin desangiz - yozing, masalan:\n"
+            "<code>/tahrirlash 4821 | - | - | Mega</code>",
+            parse_mode="HTML",
+        )
+        return
+    kim, ism, manba, nodirlik = qismlar
+    p = await personaj_top(kim)
+    if not p:
+        await xabar.reply_text("🔍 Bunday waifu topilmadi")
+        return
+    yangi = {}
+    if ism and ism != "-":
+        yangi["name"] = ism
+    if manba and manba != "-":
+        yangi["anime"] = manba
+    if nodirlik and nodirlik != "-":
+        k = _kalit(nodirlik)
+        if not k:
+            await xabar.reply_text(
+                "❌ Daraja : Elita, Super, Mega, Ultra, Extra, Collector yoki Max"
+            )
+            return
+        yangi["rarity"] = k
+    if not yangi:
+        await xabar.reply_text("ℹ️ Hech narsa o'zgartirilmadi")
+        return
+    await _baza["characters"].update_one({"_id": p["_id"]}, {"$set": yangi})
+    p = await _baza["characters"].find_one({"_id": p["_id"]})
+    await xabar.reply_text(
+        "✅ Yangilandi\n\n" + _tahrir_matni(p).split("\n\n", 1)[1],
+        parse_mode="HTML",
+    )
+
+
 # ---------- Zaxira va tiklash ----------
 async def zaxira_baytlar(baza):
     malumot = {}
