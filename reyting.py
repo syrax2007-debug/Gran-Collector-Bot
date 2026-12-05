@@ -206,6 +206,7 @@ def _daraja_qator(p):
     return (
         f"🎗️ <b>Daraja</b> : {DARAJA.get(k, str(p['rarity']))}  "
         + "★" * y + "☆" * (5 - y)
+        + (f"\n🏷️ <b>Category</b> : {toza(p['event'])}" if k == "extra" and p.get("event") else "")
     )
 
 

@@ -82,6 +82,7 @@ ADMIN_BOLIMLAR = {
           "<code>/waifuol 4821</code> — waifuni olib qo'yish\n"
           "<code>/foydalanuvchi</code> — odam haqida ma'lumot\n"
           "<code>/ban sabab</code>, <code>/unban</code> — taqiqlash\n"
+          "<code>/kanaltozala</code> — kanal/guruh nomi bilan ochilgan hisoblarni o'chirish\n"
           "<code>/xabar matn</code> — hammaga xabar"),
     "s": ("⚙️ Sozlama",
           "⚙️ <b>Sozlama va hisobot</b>\n\n"
@@ -353,7 +354,10 @@ def _tahrir_matni(p):
         f"🗽 <b>Ismi</b> : {html.escape(str(p['name']))}\n"
         f"👀 <b>Manba</b> : {html.escape(str(p['anime']))}\n"
         f"💎 <b>Hozirgi daraja</b> : {_nodirlik.get(k, (k,))[0]}"
-        + (f"\n🎪 <b>Event</b> : {html.escape(str(p['event']))}" if p.get("event") else "")
+        + (
+            f"\n{'🏷️ <b>Category</b>' if k == 'extra' else '🎪 <b>Event</b>'} : "
+            f"{html.escape(str(p['event']))}" if p.get("event") else ""
+        )
     )
 
 
@@ -363,9 +367,12 @@ def _daraja_tugmalari(p):
         InlineKeyboardButton("✏️ Ismi", callback_data=f"td:{p['_id']}:ism"),
         InlineKeyboardButton("👀 Manba", callback_data=f"td:{p['_id']}:manba"),
     ]]
-    if joriy == "special":
+    if joriy in ("special", "extra"):
         qatorlar.append([
-            InlineKeyboardButton("🎪 Event nomi", callback_data=f"td:{p['_id']}:event")
+            InlineKeyboardButton(
+                "🏷️ Category" if joriy == "extra" else "🎪 Event nomi",
+                callback_data=f"td:{p['_id']}:event",
+            )
         ])
     qator = []
     for k, (nom, _) in _nodirlik.items():
@@ -385,7 +392,7 @@ def _daraja_tugmalari(p):
 _MAYDON_NOMI = {
     "ism": "yangi ISM",
     "manba": "yangi MANBA",
-    "event": "yangi EVENT nomi",
+    "event": "yangi EVENT yoki CATEGORY nomi",
     "colevent": "EVENT nomi (Collector bo'ladi)",
 }
 

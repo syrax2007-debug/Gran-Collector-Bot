@@ -7,7 +7,7 @@ Admin buyruqlari (shaxsiy chatda):
   /kutilmoqda          - tasdiq kutayotgan waifular
 /yordamchi - tugmali panel: yordamchilar, har biriga ruxsatlar.
 Standart: faqat ELITA..ULTRA yuklaydi, hammasi admin tasdig'idan o'tadi.
-Ruxsatlar: collector, max, event (event buyruqlari), tasdiqsiz (darrov chiqadi).
+Ruxsatlar: extra, collector, max, event (event buyruqlari), tasdiqsiz (darrov chiqadi).
 """
 import html
 import logging
@@ -24,6 +24,7 @@ from royxat import keyingi_raqam, raqam_tuzat
 
 BAZA_DARAJALAR = ["common", "rare", "epic", "legendary"]
 RUXSATLAR = {
+    "extra": "🔮 EXTRA yuklash",
     "collector": "⛩️ COLLECTOR yuklash",
     "max": "👑 MAX yuklash",
     "event": "🎪 Event boshqarish",
@@ -53,6 +54,8 @@ async def ruxsat_bor(uid, nom):
 async def darajalar(uid):
     r = list(BAZA_DARAJALAR)
     p = (await yordamchilar_ol()).get(uid, set())
+    if "extra" in p:
+        r.append("extra")
     if "collector" in p:
         r.append("special")
     if "max" in p:
@@ -76,10 +79,13 @@ def _matn(doc, NODIRLIK):
     n = NODIRLIK.get(doc["rarity"], (doc["rarity"], 0))[0]
     return (
         "🆕 <b>Yordamchi waifu yukladi</b>\n"
-        f"👤 Ism : {_k(doc['name'])}\n"
-        f"🎬 Manba : {_k(doc['anime'])}\n"
-        f"🏷 Daraja : {n}\n"
-        + (f"🎪 Event : {_k(doc['event'])}\n" if doc.get("event") else "")
+        f"👤 <b>Ism</b> : {_k(doc['name'])}\n"
+        f"🎬 <b>Manba</b> : {_k(doc['anime'])}\n"
+        f"🏷 <b>Daraja</b> : {n}\n"
+        + (
+            f"{'🏷️ <b>Category</b>' if doc['rarity'] == 'extra' else '🎪 <b>Event</b>'}"
+            f" : {_k(doc['event'])}\n" if doc.get("event") else ""
+        )
         + f"🧑‍💻 Yukladi : <a href=\"tg://user?id={doc['yukladi']}\">{_k(doc.get('yukladi_ism') or doc['yukladi'])}</a>"
         f" (<code>{doc['yukladi']}</code>)"
     )

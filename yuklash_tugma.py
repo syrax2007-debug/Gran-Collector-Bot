@@ -62,10 +62,12 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
                 d.setdefault(manba_kalit(nom), nom)
         return d
 
-    async def eventlar():
-        # [(event nomi, "")]
+    async def eventlar(daraja="special"):
+        # [(event/category nomi, "")] - shu darajadagi waifulardan
         d = set()
-        async for p in chars.find({"event": {"$exists": True}}, {"event": 1}):
+        async for p in chars.find(
+            {"event": {"$exists": True}, "rarity": daraja}, {"event": 1}
+        ):
             e = " ".join(str(p.get("event", "")).split())
             if e:
                 d.add(e)
@@ -117,12 +119,20 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
 
     async def q_event(update, st):
         st["qadam"] = "event"
-        ev = await eventlar()
+        extra = st.get("daraja") == "extra"
+        ev = await eventlar(st.get("daraja", "special"))
         st["eventlar"] = ev
         klav = _qator([T(n, callback_data=f"yt:v:{i}") for i, (n, _) in enumerate(ev)], 2)
-        klav.append([T("✍️ Yangi event", callback_data="yt:ev")])
+        klav.append([T("✍️ Yangi category" if extra else "✍️ Yangi event", callback_data="yt:ev")])
+        if extra:
+            klav.append([T("➖ Categorysiz", callback_data="yt:nk")])
         klav.append(bekor_qatori())
-        await yuborish(update, "4️⃣ <b>Event</b> nomini tanlang yoki yangisini yozing:", klav)
+        await yuborish(
+            update,
+            "4️⃣ <b>Category</b> nomini tanlang yoki yangisini yozing:" if extra
+            else "4️⃣ <b>Event</b> nomini tanlang yoki yangisini yozing:",
+            klav,
+        )
 
     async def q_tasdiq(update, st):
         st["qadam"] = "tasdiq"
@@ -132,7 +142,7 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
             f"👤 Ism : {_k(st['ism'])}\n"
             f"🎬 Manba : {_k(st['anime'])}\n"
             f"🏷 Daraja : {n}\n"
-            + (f"🎪 Event : {_k(st['event'])}\n" if st.get("event") else "")
+            + (f"{'🏷️ Category' if st.get('daraja') == 'extra' else '🎪 Event'} : {_k(st['event'])}\n" if st.get("event") else "")
         )
         klav = [
             [T("✅ Yuklash", callback_data="yt:ok"), T("✏️ Qayta", callback_data="yt:re")],
@@ -170,7 +180,7 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
         await yuborish(
             update,
             f"✅ {_k(st['ism'])} ({NODIRLIK[st['daraja']][0]}) qo'shildi !\n"
-            + (f"⛩️ Event : {_k(st['event'])}\n" if st.get("event") else "")
+            + (f"{'🏷️ Category' if st.get('daraja') == 'extra' else '⛩️ Event'} : {_k(st['event'])}\n" if st.get("event") else "")
             + f"🔢 Raqam : {raqam} | 🎴 Jami : {jami}",
             [[T("➕ Yana yuklash", callback_data="yt:new")]],
         )
@@ -277,7 +287,7 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
             st["daraja"] = d[2]
             for k in ("event",):
                 st.pop(k, None)
-            if d[2] == "special":
+            if d[2] in ("special", "extra"):
                 await q_event(update, st)
             else:
                 await q_tasdiq(update, st)
@@ -288,9 +298,17 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti):
                 return
             st["event"] = n
             await q_tasdiq(update, st)
+        elif amal == "nk":
+            st.pop("event", None)
+            await q_tasdiq(update, st)
         elif amal == "ev":
             st["qadam"] = "event_yangi"
-            await yuborish(update, "✍️ Yangi <b>event nomini</b> yozing:", [bekor_qatori()])
+            await yuborish(
+                update,
+                "✍️ Yangi <b>category nomini</b> yozing:" if st.get("daraja") == "extra"
+                else "✍️ Yangi <b>event nomini</b> yozing:",
+                [bekor_qatori()],
+            )
         elif amal == "re":
             st["qadam"] = "ism"
             await yuborish(update, "1️⃣ Waifu <b>ismini</b> qayta yozing:")

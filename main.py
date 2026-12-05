@@ -154,7 +154,10 @@ def yulduz_matni(p, qator=False):
         soni = YULDUZ.get(k, 1)
         sarlavha, qiymat = "Rank", "★" * soni + "☆" * (YULDUZ_JAMI - soni)
     if qator:
-        return f"🎗️ <b>{sarlavha}</b> : {qiymat}"
+        satr = f"🎗️ <b>{sarlavha}</b> : {qiymat}"
+        if k == "extra" and p.get("event"):
+            satr += f"\n🏷️ <b>Category</b> : {K(p['event'])}"
+        return satr
     return qiymat
 
 

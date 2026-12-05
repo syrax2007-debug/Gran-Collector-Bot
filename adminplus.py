@@ -266,6 +266,76 @@ async def ban_tekshir(update: Update, context: ContextTypes.DEFAULT_TYPE):
         raise ApplicationHandlerStop
 
 
+# ---------- Kanal / guruh nomidan foydalanishni taqiqlash ----------
+# Telegram "kanal nomidan" yoki "anonim admin" xabarlarini quyidagi ID lar bilan yuboradi
+SOXTA_IDLAR = (136817688, 1087968824, 777000)
+_TOZALASH_KOLLEKSIYA_ISTISNO = {
+    "characters", "spawns", "allowed_chats", "sozlamalar", "yordamchilar",
+}
+
+
+def _sun_iy_hisob(uid):
+    return uid in SOXTA_IDLAR or uid < 0
+
+
+async def kanal_hisoblarini_tozala():
+    """Kanal/guruh/anonim nomi bilan ochilgan hisoblarni bazadan o'chiradi.
+    Qaytaradi: (o'chirilgan odamlar, o'chirilgan nusxa/yozuvlar)"""
+    odam = await _baza["users"].delete_many(
+        {"$or": [{"_id": {"$in": list(SOXTA_IDLAR)}},
+                 {"_id": {"$lt": 0, "$type": "number"}}]}
+    )
+    yozuv = 0
+    for nom in await _baza.list_collection_names():
+        if nom == "users" or nom in _TOZALASH_KOLLEKSIYA_ISTISNO or nom.startswith("system."):
+            continue
+        r = await _baza[nom].delete_many(
+            {"$or": [{"user_id": {"$in": list(SOXTA_IDLAR)}},
+                     {"user_id": {"$lt": 0, "$type": "number"}}]}
+        )
+        yozuv += r.deleted_count
+    return odam.deleted_count, yozuv
+
+
+async def kanal_tekshir(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Kanal yoki guruh (anonim admin) nomidan yozilgan xabarlar botni ishlata olmaydi
+    xabar = update.effective_message
+    f = update.effective_user
+    soxta = bool(
+        (xabar is not None and getattr(xabar, "sender_chat", None) is not None
+         and update.effective_chat is not None and update.effective_chat.type != "channel")
+        or (f is not None and f.id in SOXTA_IDLAR)
+    )
+    if not soxta:
+        if not context.application.bot_data.get("kanal_tozalandi"):
+            # Bir marta: avvalgi kanal hisoblarini o'chirish
+            context.application.bot_data["kanal_tozalandi"] = True
+            try:
+                kol = _baza["sozlamalar"]
+                if not await kol.find_one({"_id": "kanal_tozalandi"}):
+                    o, y = await kanal_hisoblarini_tozala()
+                    await kol.update_one(
+                        {"_id": "kanal_tozalandi"}, {"$set": {"odam": o, "yozuv": y}},
+                        upsert=True,
+                    )
+                    logging.info("Kanal hisoblari tozalandi: odam=%s yozuv=%s", o, y)
+            except Exception as xato:
+                logging.warning("Kanal hisoblarini tozalash xatosi: %s", xato)
+        return
+    raise ApplicationHandlerStop
+
+
+async def kanaltozala(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not admin_mi(update):
+        return
+    o, y = await kanal_hisoblarini_tozala()
+    await update.message.reply_text(
+        "🧹 Kanal/guruh nomi bilan ochilgan hisoblar o'chirildi\n"
+        f"👤 Hisoblar : {o}\n"
+        f"🎴 Waifu va boshqa yozuvlar : {y}"
+    )
+
+
 async def ban(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not admin_mi(update):
         return
@@ -571,6 +641,9 @@ def ulash(ilova, baza, admin_id, nodirlik, yulduz_matni, tasodifiy, oraliq_asl,
     _rasmiy = rasmiy_guruh
     # group=-5: taqiqlangan odam boshqa hamma ishlovchilardan oldin to'xtatiladi
     ilova.add_handler(TypeHandler(Update, ban_tekshir), group=-5)
+    # group=-20: kanal/guruh nomidan kelganlar eng birinchi to'xtatiladi
+    ilova.add_handler(TypeHandler(Update, kanal_tekshir), group=-20)
+    ilova.add_handler(CommandHandler("kanaltozala", kanaltozala))
     for nom, f in (
         ("tangaber", tangaber), ("waifuber", waifuber), ("waifuol", waifuol),
         ("foydalanuvchi", foydalanuvchi), ("ban", ban), ("unban", unban),
