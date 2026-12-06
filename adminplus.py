@@ -436,25 +436,35 @@ async def jarima_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await _baza["users"].update_one({"_id": uid}, {"$pull": {"yuraklar": cid}})
             await _baza["users"].update_one({"_id": uid, "sevimli": cid}, {"$unset": {"sevimli": ""}})
     nom = await _ism(uid, context, q.message.chat_id)
-    sanoq = {}
-    for _, cid in reja["tanlangan"]:
-        nomi = K(reja["daraja"][cid]["name"])
-        sanoq[nomi] = sanoq.get(nomi, 0) + 1
-    royxat_ = [f"▫️ {n}" + (f" ×{s}" if s > 1 else "") for n, s in sanoq.items()]
-    korsat = "\n".join(royxat_[:25]) + (f"\n… va yana {len(royxat_) - 25} ta" if len(royxat_) > 25 else "")
     await q.edit_message_text(
-        f"✅ Jarima bajarildi : {nom}\n🗑 Olib tashlandi : {r.deleted_count} ta\n\n{korsat}",
+        f"✅ Jarima bajarildi : {nom}\n🗑 Olib tashlandi : {r.deleted_count} ta",
         parse_mode="HTML",
     )
     await q.answer("✅")
+    matn = (
+        f"⚖️ Sizga jarima berildi : {reja['foiz']}% waifularingiz olib tashlandi "
+        f"({r.deleted_count} ta)."
+    )
+    yetdi = False
     try:
-        await context.bot.send_message(
-            uid,
-            f"⚖️ Sizga jarima berildi : {reja['foiz']}% waifularingiz olib tashlandi "
-            f"({r.deleted_count} ta).",
-        )
-    except Exception:
-        pass
+        await context.bot.send_message(uid, matn)
+        yetdi = True
+    except Exception as xato:
+        logging.info("Jarima: shaxsiyga yuborilmadi (%s), guruhga yuboriladi", xato)
+    if not yetdi and _rasmiy:
+        # Botni shaxsiyda ishga tushirmagan bo'lsa: asosiy guruhda ism bilan e'lon qilinadi
+        try:
+            await context.bot.send_message(
+                f"@{_rasmiy}",
+                f'⚖️ <a href="tg://user?id={uid}">{nom}</a>, {matn.split(" ", 1)[1]}',
+                parse_mode="HTML",
+            )
+            yetdi = True
+        except Exception as xato:
+            logging.warning("Jarima: guruhga ham yuborilmadi: %s", xato)
+    await q.message.reply_text(
+        "📨 Odamga xabar yuborildi" if yetdi else "⚠️ Odamga xabar yuborib bo'lmadi"
+    )
 
 
 async def ban(update: Update, context: ContextTypes.DEFAULT_TYPE):
