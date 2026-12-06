@@ -80,6 +80,7 @@ ADMIN_BOLIMLAR = {
           "<code>/tangaber 100</code> — tanga berish (minus bilan olish)\n"
           "<code>/waifuber 4821</code> — waifu berish\n"
           "<code>/waifuol 4821</code> — waifuni olib qo'yish\n"
+          "<code>/jarima 25</code> — foydalanuvchi waifularining 25% ini (ELITA–ULTRA) tasodifiy olib tashlash\n"
           "<code>/foydalanuvchi</code> — odam haqida ma'lumot\n"
           "<code>/ban sabab</code>, <code>/unban</code> — taqiqlash\n"
           "<code>/kanaltozala</code> — kanal/guruh nomi bilan ochilgan hisoblarni o'chirish\n"

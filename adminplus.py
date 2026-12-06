@@ -1,7 +1,9 @@
 import asyncio
 import html
 import logging
+import random
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -336,6 +338,125 @@ async def kanaltozala(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+# ---------- /jarima ----------
+# Foydalanuvchining waifulari ichidan (ELITA..ULTRA) berilgan foizini tasodifiy olib tashlaydi
+JARIMA_DARAJALAR = ("common", "rare", "epic", "legendary")
+_JARIMA_NOM = {"common": "ELITA", "rare": "SUPER", "epic": "MEGA", "legendary": "ULTRA"}
+
+
+def jarima_tanla(nusxalar, foiz, tasodif=random):
+    """nusxalar: [(kolleksiya_id, daraja), ...]. Foiz bo'yicha tasodifiy tanlaydi."""
+    if not nusxalar:
+        return []
+    n = max(1, round(len(nusxalar) * foiz / 100))
+    return tasodif.sample(nusxalar, min(n, len(nusxalar)))
+
+
+async def jarima(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not admin_mi(update):
+        return
+    xabar = update.message
+    uid, args = hedef(update, context)
+    if uid is None or not args or not args[0].isdigit() or not 1 <= int(args[0]) <= 100:
+        await xabar.reply_text(
+            "⚖️ Jarima (waifularning bir qismini olib tashlash):\n"
+            "<code>/jarima 25</code>  (odam xabariga reply)\n"
+            "<code>/jarima 123456789 25</code>\n\n"
+            "• Foiz 1 dan 100 gacha\n"
+            "• Faqat ELITA, SUPER, MEGA, ULTRA waifulardan olinadi, "
+            "EXTRA, COLLECTOR va MAX ga tegilmaydi\n"
+            "• Qaysilari ketishi tasodifiy, avval ko'rsatiladi va tasdiqlaysiz\n\n"
+            + YO_YOQ.split("\n", 1)[1],
+            parse_mode="HTML",
+        )
+        return
+    foiz = int(args[0])
+    yozuvlar = [d async for d in _baza["collection"].find({"user_id": uid})]
+    idlar = list({d["char_id"] for d in yozuvlar})
+    daraja = {}
+    if idlar:
+        async for c in _baza["characters"].find({"_id": {"$in": idlar}}, {"rarity": 1, "name": 1, "raqam": 1}):
+            daraja[c["_id"]] = c
+    nusxalar = [
+        (d["_id"], d["char_id"]) for d in yozuvlar
+        if str(daraja.get(d["char_id"], {}).get("rarity", "")).lower() in JARIMA_DARAJALAR
+    ]
+    nom = await _ism(uid, context, update.effective_chat.id)
+    if not nusxalar:
+        await xabar.reply_text(f"ℹ️ {nom} da ELITA–ULTRA waifu yo'q, jarima olinadigan narsa yo'q", parse_mode="HTML")
+        return
+    tanlangan = jarima_tanla(nusxalar, foiz)
+    sana = {}
+    for _, cid in tanlangan:
+        k = str(daraja[cid]["rarity"]).lower()
+        sana[k] = sana.get(k, 0) + 1
+    token = uuid.uuid4().hex[:10]
+    context.application.bot_data.setdefault("jarima", {})[token] = {
+        "uid": uid, "foiz": foiz, "tanlangan": tanlangan, "daraja": daraja,
+        "admin": update.effective_user.id,
+    }
+    qatorlar = "\n".join(
+        f"▫️ {_JARIMA_NOM[k]} : {sana[k]} ta" for k in JARIMA_DARAJALAR if k in sana
+    )
+    await xabar.reply_text(
+        f"⚖️ <b>Jarima</b> : {nom}\n"
+        f"📊 Foiz : {foiz}%\n"
+        f"🎴 Jarimaga tushadigan waifular : {len(nusxalar)} ta\n"
+        f"🗑 Olib tashlanadi : {len(tanlangan)} ta\n{qatorlar}\n\n"
+        "Tasdiqlaysizmi? Tanlov tasodifiy qilingan.",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("✅ Tasdiqlash", callback_data=f"jr:ok:{token}"),
+            InlineKeyboardButton("❌ Bekor", callback_data=f"jr:no:{token}"),
+        ]]),
+    )
+
+
+async def jarima_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    if q.from_user.id != _admin_id:
+        await q.answer("Faqat admin", show_alert=True)
+        return
+    _, amal, token = q.data.split(":")
+    reja = context.application.bot_data.setdefault("jarima", {}).pop(token, None)
+    if not reja:
+        await q.answer("Eskirgan, qaytadan /jarima yozing", show_alert=True)
+        return
+    if amal == "no":
+        await q.edit_message_text("❌ Jarima bekor qilindi")
+        await q.answer()
+        return
+    uid = reja["uid"]
+    idlar = [t[0] for t in reja["tanlangan"]]
+    r = await _baza["collection"].delete_many({"_id": {"$in": idlar}, "user_id": uid})
+    # Oxirgi nusxasi ketgan waifular sevimlilardan ham olib tashlanadi
+    ketgan = {t[1] for t in reja["tanlangan"]}
+    for cid in ketgan:
+        if await _baza["collection"].count_documents({"user_id": uid, "char_id": cid}) == 0:
+            await _baza["users"].update_one({"_id": uid}, {"$pull": {"yuraklar": cid}})
+            await _baza["users"].update_one({"_id": uid, "sevimli": cid}, {"$unset": {"sevimli": ""}})
+    nom = await _ism(uid, context, q.message.chat_id)
+    sanoq = {}
+    for _, cid in reja["tanlangan"]:
+        nomi = K(reja["daraja"][cid]["name"])
+        sanoq[nomi] = sanoq.get(nomi, 0) + 1
+    royxat_ = [f"▫️ {n}" + (f" ×{s}" if s > 1 else "") for n, s in sanoq.items()]
+    korsat = "\n".join(royxat_[:25]) + (f"\n… va yana {len(royxat_) - 25} ta" if len(royxat_) > 25 else "")
+    await q.edit_message_text(
+        f"✅ Jarima bajarildi : {nom}\n🗑 Olib tashlandi : {r.deleted_count} ta\n\n{korsat}",
+        parse_mode="HTML",
+    )
+    await q.answer("✅")
+    try:
+        await context.bot.send_message(
+            uid,
+            f"⚖️ Sizga jarima berildi : {reja['foiz']}% waifularingiz olib tashlandi "
+            f"({r.deleted_count} ta).",
+        )
+    except Exception:
+        pass
+
+
 async def ban(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not admin_mi(update):
         return
@@ -646,9 +767,10 @@ def ulash(ilova, baza, admin_id, nodirlik, yulduz_matni, tasodifiy, oraliq_asl,
     ilova.add_handler(CommandHandler("kanaltozala", kanaltozala))
     for nom, f in (
         ("tangaber", tangaber), ("waifuber", waifuber), ("waifuol", waifuol),
-        ("foydalanuvchi", foydalanuvchi), ("ban", ban), ("unban", unban),
+        ("foydalanuvchi", foydalanuvchi), ("jarima", jarima), ("ban", ban), ("unban", unban),
         ("xabar", xabar_buyruq), ("spawn", spawn), ("oraliq", oraliq),
         ("eventochir", eventochir), ("sozlamalar", sozlamalar),
     ):
         ilova.add_handler(CommandHandler(nom, f))
     ilova.add_handler(CallbackQueryHandler(xabar_tugma, pattern=r"^xb:"))
+    ilova.add_handler(CallbackQueryHandler(jarima_tugma, pattern=r"^jr:"))
