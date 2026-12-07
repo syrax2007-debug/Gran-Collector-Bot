@@ -717,7 +717,7 @@ var coins = 0;
 var fav = null;
 var modalItem = null;
 var freePlay = true, replayCost = 500, qolgan = 1, limit = 1;
-var oyinNarx = [500, 500, 500], oyinDaraja = "rare", g6Col = 0, g6Katta = [5000, 2500], g6ColKun = 3;
+var oyinNarx = [500, 500, 500], oyinDaraja = "rare", g6Katta = [5000, 2500];
 var g6Faol = null, g6Jami = 3, demoO = null;
 var ref = { link: "", ok: 0, kut: 0, tanga: 200 };
 
@@ -749,7 +749,7 @@ function miniCard(it, i) {
 
 function rarityOf(it) {
   if (it.r === 6) return "MAX ☆ ★ ✮ ★ ☆";
-  if (it.r === 5) return "RARITY: " + esc(it.event || "COLLECTOR");
+  if (it.r === 5) return "EVENT: " + esc(it.event || "COLLECTOR");
   return "RANK: " + esc(RAR[it.r].n) + ' · ' + starsOf(it.r);
 }
 function infoBlock(it) {
@@ -1234,7 +1234,7 @@ var gameBusy = false;
 
 function noteRender() {
   window.__gnote = "🃏 36 TA KARTA. GAROV BIR MARTA : 🪙 " + replayCost + ".<br>👆 HAR O'YINDA " + g6Jami + " TA KARTA OCHASIZ (KUNIGA " + limit + " TA O'YIN).<br>" +
-    "👁 OXIRGI KARTADAN KEYIN BUTUN TAXTA KO'RINADI.<br>🎁 HAR TAXTADA ELITA, SUPER, MEGA, ULTRA WAIFU 1 TADAN BOR.<br>⛩️ COLLECTOR " + g6ColKun + " KUNDA BIR MARTA TAXTAGA TUSHADI.<br>" +
+    "👁 OXIRGI KARTADAN KEYIN BUTUN TAXTA KO'RINADI.<br>🎁 HAR TAXTADA ELITA, SUPER, MEGA, ULTRA WAIFU 1 TADAN BOR.<br>" +
     "🪙 KATTA SOVRINLAR : " + g6Katta.join(" VA ") + ". QOLGAN TANGALAR GAROVDAN KAM.<br>💣 BOMBA : SOVRIN YO'Q.";
 }
 
@@ -1243,7 +1243,7 @@ function g6Faolmi() { return !!(g6Faol && g6Faol.ochilgan.length < g6Faol.jami);
 function gameInfo() {
   var t;
   $("g-kart").classList.toggle("rez", limit > 1);
-  var col = "<br>⛩️ COLLECTOR : " + (g6Col > 0 ? g6Col + " KUNDAN KEYIN" : "KEYINGI TAXTADA");
+  var col = "";
   if (g6Faolmi()) {
     t = "🃏 OCHILDI : " + g6Faol.ochilgan.length + "/" + g6Faol.jami + " • GAROV TO'LANGAN<br>💰 SIZDA : 🪙 " + coins + col;
   } else if (qolgan <= 0) {
@@ -1318,7 +1318,6 @@ $("board").addEventListener("click", async function (e) {
     freePlay = false;
     qolgan = d.qolgan;
     replayCost = d.replay_cost;
-    if (d.g6_col !== undefined) g6Col = d.g6_col;
     g6Faol = d.bitdi ? null : { ochilgan: d.ochilgan, jami: d.ochilgan.length + d.qolgan_karta };
     var mening = d.ochilgan.filter(function (c) { return c.i === pick; })[0];
     g6Goster(b, mening);
@@ -1424,7 +1423,7 @@ function demoPlay(pick) {
   var res = {
     natija: natija, bitdi: bitdi, qolgan_karta: g6Jami - o.ochilgan.length, yutuq_jami: o.yutuq, narx: o.narx,
     ochilgan: o.ochilgan.map(function (i) { var k = o.taxta[i]; return { i: i, tur: k.tur, daraja: k.daraja, miqdor: k.miqdor, katta: !!k.katta }; }),
-    coins: coins, free: false, qolgan: qolgan, replay_cost: replayCost, pullik: true, g6_col: g6Col
+    coins: coins, free: false, qolgan: qolgan, replay_cost: replayCost, pullik: true
   };
   if (bitdi) { res.taxta = o.taxta; demoO = null; }
   return { ok: true, data: res };
@@ -1987,9 +1986,7 @@ async function loadMe() {
     replayCost = d.replay_cost;
     if (d.oyin_narxlari && d.oyin_narxlari.length) oyinNarx = d.oyin_narxlari;
     if (d.oyin_daraja) oyinDaraja = d.oyin_daraja;
-    if (d.g6_col !== undefined) g6Col = d.g6_col;
     if (d.g6_katta) g6Katta = d.g6_katta;
-    if (d.g6_col_kun) g6ColKun = d.g6_col_kun;
     if (d.g6_ochish) g6Jami = d.g6_ochish;
     g6Faol = d.g6_faol || null;
     fav = d.sevimli ? toItem(d.sevimli) : null;
@@ -2107,10 +2104,35 @@ $("mcont").addEventListener("click", function (e) {
 })();
 </script>
 <style>
+/* sahifa qotirilgan: tepaga-pastga siljimaydi (faqat ramka ichidagi ro'yxat aylanadi) */
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 /* yengil rejim: bezak effektlari o'chirilgan */
 .cloud,#ff,.sf,.sp-em,.sp-halo{display:none!important}
 .sp-logo,.sp-logo img,.vebbtn{-webkit-animation:none!important;animation:none!important}
 html.qish .sf{display:none!important}
 </style>
+<script>
+(function () {
+  // Sahifaning o'zi hech qachon siljimaydi; faqat aylantiriladigan ichki ro'yxatlar ishlaydi
+  var y0 = 0;
+  function aylanuvchi(el) {
+    while (el && el !== document.body && el.nodeType === 1) {
+      var st = getComputedStyle(el), oy = st.overflowY;
+      if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+  document.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches.length > 1) return;
+    var el = aylanuvchi(e.target);
+    if (!el) { e.preventDefault(); return; }
+    var dy = e.touches[0].clientY - y0;
+    if ((dy > 0 && el.scrollTop <= 0) || (dy < 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)) e.preventDefault();
+  }, { passive: false });
+  window.addEventListener("scroll", function () { window.scrollTo(0, 0); }, { passive: true });
+})();
+</script>
 </body>
 </html>
