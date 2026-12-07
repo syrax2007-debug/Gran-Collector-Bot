@@ -349,6 +349,7 @@ async def ochirish_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------- /tahrirlash ----------
 def _tahrir_matni(p):
     k = str(p["rarity"]).lower()
+    belgi = "🎪 <b>Event</b>" if k == "special" else "🏷️ <b>Category</b>"
     return (
         "✏️ <b>Tahrirlash</b> (tugmani bosing)\n\n"
         f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
@@ -356,8 +357,8 @@ def _tahrir_matni(p):
         f"👀 <b>Manba</b> : {html.escape(str(p['anime']))}\n"
         f"💎 <b>Hozirgi daraja</b> : {_nodirlik.get(k, (k,))[0]}"
         + (
-            f"\n{'🏷️ <b>Category</b>' if k == 'extra' else '🎪 <b>Event</b>'} : "
-            f"{html.escape(str(p['event']))}" if p.get("event") else ""
+            f"\n{belgi} : {html.escape(str(p['event']))}"
+            if p.get("event") and k in ("special", "extra") else ""
         )
     )
 
@@ -369,12 +370,16 @@ def _daraja_tugmalari(p):
         InlineKeyboardButton("👀 Manba", callback_data=f"td:{p['_id']}:manba"),
     ]]
     if joriy in ("special", "extra"):
-        qatorlar.append([
-            InlineKeyboardButton(
-                "🏷️ Category" if joriy == "extra" else "🎪 Event nomi",
-                callback_data=f"td:{p['_id']}:event",
-            )
-        ])
+        nom = "Category" if joriy == "extra" else "Event"
+        qator = [InlineKeyboardButton(
+            f"🎪 {nom}" if joriy == "special" else f"🏷️ {nom}",
+            callback_data=f"td:{p['_id']}:event",
+        )]
+        if p.get("event"):
+            qator.append(InlineKeyboardButton(
+                f"🔁 {nom} nomini o'zgartirish", callback_data=f"td:{p['_id']}:qayta",
+            ))
+        qatorlar.append(qator)
     qator = []
     for k, (nom, _) in _nodirlik.items():
         belgi = "✅ " if k == joriy else ""
@@ -395,7 +400,58 @@ _MAYDON_NOMI = {
     "manba": "yangi MANBA",
     "event": "yangi EVENT yoki CATEGORY nomi",
     "colevent": "EVENT nomi (Collector bo'ladi)",
+    "qayta": "YANGI NOM (shu nomli hamma waifuda o'zgaradi)",
 }
+SAHIFA_HAJMI = 8
+
+
+def _tanlov_tugmalari(holat, sahifa):
+    """Mavjud manba / event nomlari tugmalari (sahifalab)"""
+    el = holat["items"]
+    jami = max((len(el) + SAHIFA_HAJMI - 1) // SAHIFA_HAJMI, 1)
+    sahifa = min(max(sahifa, 0), jami - 1)
+    qism = el[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]
+    qatorlar, qator = [], []
+    for i, nom in enumerate(qism, start=sahifa * SAHIFA_HAJMI):
+        qator.append(InlineKeyboardButton(str(nom)[:28], callback_data=f"tl:s:{i}"))
+        if len(qator) == 2:
+            qatorlar.append(qator)
+            qator = []
+    if qator:
+        qatorlar.append(qator)
+    if jami > 1:
+        qatorlar.append([
+            InlineKeyboardButton("⬅️", callback_data=f"tl:p:{max(sahifa - 1, 0)}"),
+            InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tl:n"),
+            InlineKeyboardButton("➡️", callback_data=f"tl:p:{min(sahifa + 1, jami - 1)}"),
+        ])
+    yangi_nom = {"manba": "✍️ Yangi manba"}.get(holat["tur"], "✍️ Yangi nom")
+    qatorlar.append([InlineKeyboardButton(yangi_nom, callback_data="tl:y")])
+    qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tl:o")])
+    return InlineKeyboardMarkup(qatorlar)
+
+
+async def _tanlov_korsat(q, context, p, tur):
+    """tur: manba | event | colevent"""
+    ch = _baza["characters"]
+    if tur == "manba":
+        qiymatlar = await ch.distinct("anime")
+        sarlavha = "👀 <b>Manbani tanlang</b> yoki yangisini yozing:"
+    else:
+        daraja = "special" if tur == "colevent" or str(p["rarity"]).lower() == "special" else "extra"
+        qiymatlar = await ch.distinct("event", {"rarity": daraja})
+        sarlavha = (
+            "🎪 <b>Eventni tanlang</b> yoki yangisini yozing:" if daraja == "special"
+            else "🏷️ <b>Categoryni tanlang</b> yoki yangisini yozing:"
+        )
+    items = sorted({str(x) for x in qiymatlar if x}, key=lambda x: x.lower())
+    holat = {"pid": p["_id"], "tur": tur, "items": items,
+             "chat": q.message.chat_id, "msg": q.message.message_id}
+    context.application.bot_data.setdefault("tr_list", {})[q.from_user.id] = holat
+    await q.edit_message_caption(
+        caption=sarlavha, parse_mode="HTML",
+        reply_markup=_tanlov_tugmalari(holat, 0),
+    )
 
 
 async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -405,30 +461,110 @@ async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     kutish = context.application.bot_data.setdefault("tahrir", {})
     qism = q.data.split(":")
-    if qism[1] == "x":
+    if qism[1] in ("x", "c"):
         kutish.pop(q.from_user.id, None)
         await q.message.delete()
-        await q.answer()
-        return
-    if qism[1] == "c":
-        kutish.pop(q.from_user.id, None)
-        await q.message.delete()
-        await q.answer("Bekor qilindi")
+        await q.answer("Bekor qilindi" if qism[1] == "c" else None)
         return
     kutish.pop(q.from_user.id, None)
     p = await _baza["characters"].find_one({"_id": ObjectId(qism[1])})
     amal = qism[2]
-    if not p or (amal not in _nodirlik and amal not in ("ism", "manba", "event")):
+    if not p or (amal not in _nodirlik and amal not in ("ism", "manba", "event", "qayta", "ort")):
         await q.answer("Waifu topilmadi", show_alert=True)
         return
-    maydon = amal
-    if amal == "special" and not p.get("event") and str(p["rarity"]).lower() != "special":
-        maydon = "colevent"
-    if maydon in _MAYDON_NOMI:
+    joriy = str(p["rarity"]).lower()
+    if amal == "ort":
+        await q.edit_message_caption(
+            caption=_tahrir_matni(p), parse_mode="HTML", reply_markup=_daraja_tugmalari(p),
+        )
+        await q.answer()
+        return
+    if amal == "manba":
+        await _tanlov_korsat(q, context, p, "manba")
+        await q.answer()
+        return
+    if amal == "event":
+        await _tanlov_korsat(q, context, p, "event")
+        await q.answer()
+        return
+    if amal == "special" and joriy != "special" and not p.get("event"):
+        # Collector bo'lish uchun event kerak : mavjud eventlardan tanlanadi
+        await _tanlov_korsat(q, context, p, "colevent")
+        await q.answer()
+        return
+    if amal in ("ism", "qayta"):
+        if amal == "qayta" and not p.get("event"):
+            await q.answer("Bu waifuda event/category yo'q", show_alert=True)
+            return
         kutish[q.from_user.id] = {
-            "pid": p["_id"], "maydon": maydon,
+            "pid": p["_id"], "maydon": amal,
             "chat": q.message.chat_id, "msg": q.message.message_id,
         }
+        await q.message.reply_text(
+            f"✍️ {_MAYDON_NOMI[amal]} ni yozing:",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("↩️ Bekor", callback_data="td:c")]]
+            ),
+        )
+        await q.answer()
+        return
+    # Daraja o'zgartirish
+    yangi = {"rarity": amal}
+    ochir = {}
+    if joriy == "special" and amal != "special":
+        ochir["event"] = ""  # Collector emas : event nomi qolmasin
+    ish = {"$set": yangi}
+    if ochir:
+        ish["$unset"] = ochir
+    await _baza["characters"].update_one({"_id": p["_id"]}, ish)
+    p["rarity"] = amal
+    for kalit in ochir:
+        p.pop(kalit, None)
+    await q.edit_message_caption(
+        caption=_tahrir_matni(p), parse_mode="HTML",
+        reply_markup=_daraja_tugmalari(p),
+    )
+    await q.answer("✅ " + _nodirlik[amal][0])
+
+
+async def tanlov_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Mavjud manba/event ro'yxatidan tanlash (tl: tugmalari)
+    q = update.callback_query
+    if q.from_user.id != _admin_id:
+        await q.answer("Faqat admin", show_alert=True)
+        return
+    holat = context.application.bot_data.setdefault("tr_list", {}).get(q.from_user.id)
+    qism = q.data.split(":")
+    if not holat:
+        await q.answer("Eskirgan, /tahrirlash ni qaytadan yozing", show_alert=True)
+        return
+    ch = _baza["characters"]
+    p = await ch.find_one({"_id": holat["pid"]})
+    if not p:
+        await q.answer("Waifu topilmadi", show_alert=True)
+        return
+    amal = qism[1]
+    if amal == "n":
+        await q.answer()
+        return
+    if amal == "p":
+        await q.edit_message_reply_markup(_tanlov_tugmalari(holat, int(qism[2])))
+        await q.answer()
+        return
+    if amal == "o":
+        context.application.bot_data["tr_list"].pop(q.from_user.id, None)
+        await q.edit_message_caption(
+            caption=_tahrir_matni(p), parse_mode="HTML", reply_markup=_daraja_tugmalari(p),
+        )
+        await q.answer()
+        return
+    if amal == "y":
+        # Yangi nom yozish
+        maydon = {"manba": "manba", "event": "event", "colevent": "colevent"}[holat["tur"]]
+        context.application.bot_data.setdefault("tahrir", {})[q.from_user.id] = {
+            "pid": p["_id"], "maydon": maydon, "chat": holat["chat"], "msg": holat["msg"],
+        }
+        context.application.bot_data["tr_list"].pop(q.from_user.id, None)
         await q.message.reply_text(
             f"✍️ {_MAYDON_NOMI[maydon]} ni yozing:",
             reply_markup=InlineKeyboardMarkup(
@@ -437,13 +573,21 @@ async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         await q.answer()
         return
-    await _baza["characters"].update_one({"_id": p["_id"]}, {"$set": {"rarity": amal}})
-    p["rarity"] = amal
+    # amal == "s": ro'yxatdan tanlandi
+    try:
+        nom = holat["items"][int(qism[2])]
+    except (ValueError, IndexError):
+        await q.answer("Ro'yxat eskirgan", show_alert=True)
+        return
+    ish = {"manba": {"anime": nom}, "event": {"event": nom},
+           "colevent": {"event": nom, "rarity": "special"}}[holat["tur"]]
+    await ch.update_one({"_id": p["_id"]}, {"$set": ish})
+    p = await ch.find_one({"_id": p["_id"]})
+    context.application.bot_data["tr_list"].pop(q.from_user.id, None)
     await q.edit_message_caption(
-        caption=_tahrir_matni(p), parse_mode="HTML",
-        reply_markup=_daraja_tugmalari(p),
+        caption=_tahrir_matni(p), parse_mode="HTML", reply_markup=_daraja_tugmalari(p),
     )
-    await q.answer("✅ " + _nodirlik[amal][0])
+    await q.answer("✅ Saqlandi")
 
 
 async def tahrir_matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -459,14 +603,25 @@ async def tahrir_matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
         raise ApplicationHandlerStop
     kutish.pop(f.id, None)
     maydon = holat["maydon"]
-    yangi = {
-        "ism": {"name": qiymat}, "manba": {"anime": qiymat},
-        "event": {"event": qiymat},
-        "colevent": {"event": qiymat, "rarity": "special"},
-    }[maydon]
-    await _baza["characters"].update_one({"_id": holat["pid"]}, {"$set": yangi})
-    p = await _baza["characters"].find_one({"_id": holat["pid"]})
-    await update.message.reply_text("✅ Saqlandi")
+    ch = _baza["characters"]
+    if maydon == "qayta":
+        p0 = await ch.find_one({"_id": holat["pid"]})
+        if p0 and p0.get("event"):
+            r = await ch.update_many(
+                {"event": p0["event"], "rarity": p0["rarity"]}, {"$set": {"event": qiymat}}
+            )
+            await update.message.reply_text(
+                f"✅ Nom o'zgardi : {getattr(r, 'modified_count', 0)} ta waifuda"
+            )
+    else:
+        yangi = {
+            "ism": {"name": qiymat}, "manba": {"anime": qiymat},
+            "event": {"event": qiymat},
+            "colevent": {"event": qiymat, "rarity": "special"},
+        }[maydon]
+        await ch.update_one({"_id": holat["pid"]}, {"$set": yangi})
+        await update.message.reply_text("✅ Saqlandi")
+    p = await ch.find_one({"_id": holat["pid"]})
     try:
         await context.bot.edit_message_caption(
             chat_id=holat["chat"], message_id=holat["msg"],
@@ -527,7 +682,10 @@ async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not yangi:
         await xabar.reply_text("ℹ️ Hech narsa o'zgartirilmadi")
         return
-    await _baza["characters"].update_one({"_id": p["_id"]}, {"$set": yangi})
+    ish = {"$set": yangi}
+    if str(p["rarity"]).lower() == "special" and yangi.get("rarity", "special") != "special":
+        ish["$unset"] = {"event": ""}  # Collector emas : event nomi qolmasin
+    await _baza["characters"].update_one({"_id": p["_id"]}, ish)
     p = await _baza["characters"].find_one({"_id": p["_id"]})
     await xabar.reply_text(
         "✅ Yangilandi\n\n" + _tahrir_matni(p).split("\n\n", 1)[1],
@@ -673,6 +831,7 @@ def ulash(ilova, baza, admin_id, nodirlik_kaliti, nodirlik):
     )
     ilova.add_handler(CallbackQueryHandler(ochirish_tugma, pattern=r"^oc:"))
     ilova.add_handler(CallbackQueryHandler(daraja_tugma, pattern=r"^td:"))
+    ilova.add_handler(CallbackQueryHandler(tanlov_tugma, pattern=r"^tl:"))
     ilova.add_handler(
         MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, tahrir_matn),
         group=-11,

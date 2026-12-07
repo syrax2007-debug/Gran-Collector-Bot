@@ -149,7 +149,7 @@ def yulduz_matni(p, qator=False):
     if k == "max":
         sarlavha, qiymat = "MAX", MAX_BELGI
     elif k == "special":
-        sarlavha, qiymat = "Rarity", K(p.get("event") or "COLLECTOR")
+        sarlavha, qiymat = "Event", K(p.get("event") or "COLLECTOR")
     else:
         soni = YULDUZ.get(k, 1)
         sarlavha, qiymat = "Rank", "★" * soni + "☆" * (YULDUZ_JAMI - soni)

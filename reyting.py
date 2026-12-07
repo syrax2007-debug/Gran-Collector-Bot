@@ -201,7 +201,7 @@ def _daraja_qator(p):
     if k == "max":
         return "🎗️ <b>MAX</b> : ☆ ★ ✮ ★ ☆"
     if k == "special":
-        return f"🎗️ <b>Rarity</b> : {toza(p.get('event') or 'COLLECTOR')}"
+        return f"🎗️ <b>Event</b> : {toza(p.get('event') or 'COLLECTOR')}"
     y = YULDUZ.get(k, 1)
     return (
         f"🎗️ <b>Daraja</b> : {DARAJA.get(k, str(p['rarity']))}  "

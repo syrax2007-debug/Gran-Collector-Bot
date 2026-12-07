@@ -223,11 +223,9 @@ async def me_api(request):
         "qolgan": max(S.ol("g6_kunlik") - ishlatilgan, 0),
         "limit": S.ol("g6_kunlik"),
         "replay_cost": S.ol("g6_narx"),
-        "g6_col": g6_col_qolgan(u),
         "g6_faol": g6_faol_json(u),
         "g6_ochish": S.ol("g6_ochish"),
         "g6_katta": [S.ol("g6_katta1"), S.ol("g6_katta2")],
-        "g6_col_kun": S.ol("g6_col_kun"),
         "sevimli": sevimli,
         "ref_link": f"https://t.me/{nom}?start=ref_{f['id']}" if nom else "",
         "ref_tolangan": tolangan,
@@ -295,16 +293,28 @@ async def sevimli_api(request):
     return web.json_response({"sevimli": kartochka_json(p)})
 
 
-def g6_col_qolgan(u):
-    # COLLECTOR taxtaga tushishiga necha kun qolgan (0 : keyingi o'yinda tushadi)
-    oxirgi = u.get("g6_col")
-    if not oxirgi:
-        return 0
-    try:
-        kun = (datetime.now(slot5.TOSHKENT).date() - datetime.strptime(oxirgi, "%Y-%m-%d").date()).days
-    except ValueError:
-        return 0
-    return max(S.ol("g6_col_kun") - kun, 0)
+def g6_hafta_kaliti(d):
+    y, h, _ = d.isocalendar()
+    return f"{y}-W{h:02d}"
+
+
+def g6_col_qaror(u, rng=random):
+    """COLLECTOR haftada N marta (standart 2), tasodifiy o'yinlarda tushadi.
+    Hafta oxirigacha qolgan kunlarga nisbatan ehtimol oshib boradi, shuning uchun
+    har kuni o'ynagan odam haftada aniq N marta ko'radi. Kuniga ko'pi bilan 1 marta."""
+    n = S.ol("g6_col_hafta")
+    if n <= 0:
+        return False
+    bugun_d = datetime.now(slot5.TOSHKENT).date()
+    hafta = g6_hafta_kaliti(bugun_d)
+    berilgan = u.get("g6_col_n", 0) if u.get("g6_col_h") == hafta else 0
+    if berilgan >= n or u.get("g6_col") == bugun_d.strftime("%Y-%m-%d"):
+        return False
+    qolgan_kun = 7 - bugun_d.weekday()  # bugun ham hisobda (dushanba = 7, yakshanba = 1)
+    kerak = n - berilgan
+    if qolgan_kun <= kerak:
+        return True
+    return rng.random() < kerak / qolgan_kun
 
 
 def _karta_json(c):
@@ -344,7 +354,7 @@ async def oyin_api(request):
     lim = S.ol("g6_kunlik")
     o = u.get("g6_oyin")
     boshlandi = False
-    onceki_col = u.get("g6_col")
+    onceki_col = {k: u[k] for k in ("g6_col", "g6_col_h", "g6_col_n") if k in u}
     col_bor = False
 
     async def bekor():
@@ -354,10 +364,13 @@ async def oyin_api(request):
             {"$inc": {"coins": o["narx"], "g6_soni": -1}, "$unset": {"g6_oyin": ""}},
         )
         if col_bor:
+            # COLLECTOR hisobi avvalgi holatiga qaytadi
+            ish = {"$unset": {k: "" for k in ("g6_col", "g6_col_h", "g6_col_n") if k not in onceki_col}}
             if onceki_col:
-                await users.update_one({"_id": uid}, {"$set": {"g6_col": onceki_col}})
-            else:
-                await users.update_one({"_id": uid}, {"$unset": {"g6_col": ""}})
+                ish["$set"] = onceki_col
+            if not ish["$unset"]:
+                del ish["$unset"]
+            await users.update_one({"_id": uid}, ish)
 
     if not o:
         narx = S.ol("g6_narx")
@@ -375,13 +388,23 @@ async def oyin_api(request):
             return web.json_response({"error": "tanga_yetmaydi", "replay_cost": narx}, status=402)
         o = {"narx": narx, "jami": S.ol("g6_ochish"), "ochilgan": [], "soni": 0, "yutuq": 0, "taxta": []}
         try:
-            # COLLECTOR : har 3 kunda bir marta, faqat shu darajada waifu bo'lsa
-            if await baza["characters"].count_documents(sandiq.shart("special")):
-                chegara = (datetime.now(slot5.TOSHKENT) - timedelta(days=S.ol("g6_col_kun"))).strftime("%Y-%m-%d")
+            # COLLECTOR : haftada N marta, tasodifiy o'yinlarda, faqat shu darajada waifu bo'lsa
+            if (
+                await baza["characters"].count_documents(sandiq.shart("special"))
+                and g6_col_qaror(u)
+            ):
+                hafta = g6_hafta_kaliti(datetime.now(slot5.TOSHKENT).date())
+                n = S.ol("g6_col_hafta")
+                # Bir vaqtda ikki marta berilmasligi uchun shartli yangilash
                 r2 = await users.update_one(
-                    {"_id": uid, "$or": [{"g6_col": {"$exists": False}}, {"g6_col": {"$lte": chegara}}]},
-                    {"$set": {"g6_col": b}},
+                    {"_id": uid, "g6_col": {"$ne": b}, "g6_col_h": hafta, "g6_col_n": {"$lt": n}},
+                    {"$inc": {"g6_col_n": 1}, "$set": {"g6_col": b}},
                 )
+                if r2.modified_count == 0:
+                    r2 = await users.update_one(
+                        {"_id": uid, "g6_col": {"$ne": b}, "g6_col_h": {"$ne": hafta}},
+                        {"$set": {"g6_col_h": hafta, "g6_col_n": 1, "g6_col": b}},
+                    )
                 col_bor = r2.modified_count == 1
             taxta = karta6.tuz(narx, S.ol("g6_bomba"), S.ol("g6_katta1"), S.ol("g6_katta2"), col_bor)
             # Waifusi yo'q darajadagi karta : o'sha daraja narxiga teng tanga
@@ -462,7 +485,6 @@ async def oyin_api(request):
         "qolgan": max(lim - ishl, 0),
         "free": False,
         "replay_cost": S.ol("g6_narx"),
-        "g6_col": g6_col_qolgan(u),
     }
     if bitdi:
         jav["taxta"] = [_karta_json(c) for c in taxta]

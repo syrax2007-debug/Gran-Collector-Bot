@@ -127,10 +127,10 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK):
         if "tasdiqsiz" in (await yordamchilar_ol()).get(hujjat["yukladi"], ()):
             raqam = await tasdiqla_hujjat(baza, hujjat)
             try:
-                await bot.send_message(
-                    ADMIN_ID,
-                    f"⚡ Yordamchi <code>{hujjat['yukladi']}</code> tasdiqsiz yukladi:\n"
-                    f"{_k(hujjat['name'])} ({NODIRLIK.get(hujjat['rarity'], (hujjat['rarity'],))[0]}) — № {raqam}",
+                await bot.send_photo(
+                    ADMIN_ID, hujjat["file_id"],
+                    caption=f"⚡ <b>Tasdiqsiz yuklandi</b> — № {raqam}\n"
+                    + _matn(hujjat, NODIRLIK).split("\n", 1)[1],
                     parse_mode="HTML",
                 )
             except Exception:
@@ -348,14 +348,25 @@ def ulash(ilova, baza, ADMIN_ID, NODIRLIK):
             except Exception:
                 pass
         elif amal == "d":
-            dl = await darajalar(doc["yukladi"])
-            qator = [T(NODIRLIK[k][0], callback_data=f"yq:s:{kalit}:{k}") for k in dl]
+            # Admin istalgan darajani bera oladi (yordamchining o'z ruxsati bilan cheklanmaydi)
+            qator = [
+                T(("✅ " if k == doc["rarity"] else "") + NODIRLIK[k][0],
+                  callback_data=f"yq:s:{kalit}:{k}")
+                for k in NODIRLIK
+            ]
             klav = _qator(qator, 2) + [[T("⬅️ Orqaga", callback_data=f"yq:b:{kalit}")]]
             await q.edit_message_reply_markup(M(klav))
         elif amal == "s":
             k = d[3]
-            if k in await darajalar(doc["yukladi"]):
-                await kut.update_one({"_id": oid}, {"$set": {"rarity": k}})
+            if k == "special" and not doc.get("event"):
+                await q.answer("Collector uchun event nomi kerak (bu waifuda yo'q)", show_alert=True)
+                return
+            if k in NODIRLIK:
+                ish = {"$set": {"rarity": k}}
+                if k not in ("special", "extra") and doc.get("event"):
+                    ish["$unset"] = {"event": ""}  # event faqat Collector/EXTRA uchun
+                    doc.pop("event", None)
+                await kut.update_one({"_id": oid}, ish)
                 doc["rarity"] = k
             await q.edit_message_caption(_matn(doc, NODIRLIK), parse_mode="HTML", reply_markup=_klav(kalit))
         elif amal == "b":
