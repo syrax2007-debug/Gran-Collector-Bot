@@ -321,6 +321,8 @@ async def trade(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "_id": tid, "a": men.id, "b": u2.id,
         "ca": mening["_id"], "cb": uning["_id"],
         "farq": farq, "t": time.time(),
+        "na": men.first_name or "Foydalanuvchi", "nb": u2.first_name or "Foydalanuvchi",
+        "wa": mening["name"], "wb": uning["name"],
     })
     if farq > 0:
         tanga = f"\n💸 {bog(men.id, men.first_name)} qo'shimcha to'laydi : 🪙 {farq}"
@@ -334,12 +336,13 @@ async def trade(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ]])
     await xabar.reply_text(
         f"{_ramka}\n"
-        "🔁 Almashish taklifi\n\n"
+        "🔁 <b>Almashish taklifi</b>\n\n"
         f"🫧 {bog(men.id, men.first_name)} beradi :\n"
         f"🗽 {K(mening['name'])} • {_yulduz(mening)} • 🪙 {narx_ol(kalit(mening))}\n\n"
         f"🫧 {bog(u2.id, u2.first_name)} beradi :\n"
         f"🗽 {K(uning['name'])} • {_yulduz(uning)} • 🪙 {narx_ol(kalit(uning))}\n"
         f"{tanga}\n\n"
+        f"⏳ Taklif {S.ol('trade_muddat')} daqiqa amal qiladi\n"
         f"{bog(u2.id, u2.first_name)}, qabul qilasizmi ?",
         parse_mode="HTML", reply_markup=tugmalar,
     )
@@ -358,7 +361,7 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await q.answer("Bu sizning taklifingiz emas", show_alert=True)
             return
         await _baza["trades"].delete_one({"_id": tid})
-        await q.edit_message_text("❌ Almashish bekor qilindi.")
+        await q.edit_message_text(f"{_ramka}\n❌ <b>Almashish bekor qilindi</b>", parse_mode="HTML")
         await q.answer()
         return
     if kim != d["b"]:
@@ -370,12 +373,12 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer("Bu taklif endi amal qilmaydi", show_alert=True)
         return
     if time.time() - d["t"] > S.ol('trade_muddat') * 60:
-        await q.edit_message_text("⌛ Taklif muddati tugadi.")
+        await q.edit_message_text(f"{_ramka}\n⌛ <b>Taklif muddati tugadi</b>", parse_mode="HTML")
         await q.answer()
         return
     a, b, ca, cb, farq = d["a"], d["b"], d["ca"], d["cb"], d["farq"]
     if await _kunlik_son(a) >= S.ol('trade_limit') or await _kunlik_son(b) >= S.ol('trade_limit'):
-        await q.edit_message_text("⏳ Kunlik almashish limiti tugagan.")
+        await q.edit_message_text(f"{_ramka}\n⏳ <b>Kunlik almashish limiti tugagan</b>", parse_mode="HTML")
         await q.answer()
         return
     users = _baza["users"]
@@ -387,7 +390,7 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
             {"$inc": {"coins": -miqdor}},
         )
         if r.modified_count == 0:
-            await q.edit_message_text("💸 Tanga yetmaydi, almashish bekor.")
+            await q.edit_message_text(f"{_ramka}\n💸 <b>Tanga yetmaydi</b>, almashish bekor", parse_mode="HTML")
             await q.answer()
             return
     coll = _baza["collection"]
@@ -399,7 +402,7 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await coll.insert_one({"user_id": a, "char_id": ca})
         if miqdor:
             await users.update_one({"_id": tolovchi}, {"$inc": {"coins": miqdor}})
-        await q.edit_message_text("❌ Waifu endi mavjud emas, almashish bekor.")
+        await q.edit_message_text(f"{_ramka}\n❌ <b>Waifu endi mavjud emas</b>, almashish bekor", parse_mode="HTML")
         await q.answer()
         return
     await coll.insert_one({"user_id": b, "char_id": ca})
@@ -408,7 +411,17 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await users.update_one({"_id": oluvchi}, {"$inc": {"coins": miqdor}})
     await _kunlik_oshir(a)
     await _kunlik_oshir(b)
-    await q.edit_message_text("✅ Almashish bajarildi ! 🫶")
+    na, nb = K(d.get("na") or "Foydalanuvchi"), K(d.get("nb") or "Foydalanuvchi")
+    wa, wb = K(d.get("wa") or "Waifu"), K(d.get("wb") or "Waifu")
+    tanga_q = f"\n💸 Qo'shimcha : 🪙 {miqdor}" if miqdor else ""
+    await q.edit_message_text(
+        f"{_ramka}\n"
+        "✅ <b>Almashish bajarildi</b> 🫶\n\n"
+        f"🫧 {bog(a, na)} ➡️ 🗽 {wb}\n"
+        f"🫧 {bog(b, nb)} ➡️ 🗽 {wa}"
+        f"{tanga_q}",
+        parse_mode="HTML",
+    )
     await q.answer("🔁")
 
 

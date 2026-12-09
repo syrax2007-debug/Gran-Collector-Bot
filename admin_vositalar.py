@@ -349,7 +349,7 @@ async def ochirish_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------- /tahrirlash ----------
 def _tahrir_matni(p):
     k = str(p["rarity"]).lower()
-    belgi = "🎪 <b>Event</b>" if k == "special" else "🏷️ <b>Category</b>"
+    belgi = "🎪 <b>Event</b>" if k == "special" else "🏷️ <b>Kategoriya</b>"
     return (
         "✏️ <b>Tahrirlash</b> (tugmani bosing)\n\n"
         f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}\n"
@@ -366,32 +366,32 @@ def _tahrir_matni(p):
 def _daraja_tugmalari(p):
     joriy = str(p["rarity"]).lower()
     qatorlar = [[
-        InlineKeyboardButton("✏️ Ismi", callback_data=f"td:{p['_id']}:ism"),
-        InlineKeyboardButton("👀 Manba", callback_data=f"td:{p['_id']}:manba"),
+        InlineKeyboardButton("✏️ Ismi", callback_data=f"tahr:{p['_id']}:ism"),
+        InlineKeyboardButton("👀 Manba", callback_data=f"tahr:{p['_id']}:manba"),
     ]]
     if joriy in ("special", "extra"):
-        nom = "Category" if joriy == "extra" else "Event"
+        nom = "Kategoriya" if joriy == "extra" else "Event"
         qator = [InlineKeyboardButton(
             f"🎪 {nom}" if joriy == "special" else f"🏷️ {nom}",
-            callback_data=f"td:{p['_id']}:event",
+            callback_data=f"tahr:{p['_id']}:event",
         )]
         if p.get("event"):
             qator.append(InlineKeyboardButton(
-                f"🔁 {nom} nomini o'zgartirish", callback_data=f"td:{p['_id']}:qayta",
+                f"🔁 {nom} nomini o'zgartirish", callback_data=f"tahr:{p['_id']}:qayta",
             ))
         qatorlar.append(qator)
     qator = []
     for k, (nom, _) in _nodirlik.items():
         belgi = "✅ " if k == joriy else ""
         qator.append(InlineKeyboardButton(
-            belgi + nom, callback_data=f"td:{p['_id']}:{k}"
+            belgi + nom, callback_data=f"tahr:{p['_id']}:{k}"
         ))
         if len(qator) == 2:
             qatorlar.append(qator)
             qator = []
     if qator:
         qatorlar.append(qator)
-    qatorlar.append([InlineKeyboardButton("❌ Yopish", callback_data="td:x")])
+    qatorlar.append([InlineKeyboardButton("❌ Yopish", callback_data="tahr:x")])
     return InlineKeyboardMarkup(qatorlar)
 
 
@@ -413,7 +413,7 @@ def _tanlov_tugmalari(holat, sahifa):
     qism = el[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]
     qatorlar, qator = [], []
     for i, nom in enumerate(qism, start=sahifa * SAHIFA_HAJMI):
-        qator.append(InlineKeyboardButton(str(nom)[:28], callback_data=f"tl:s:{i}"))
+        qator.append(InlineKeyboardButton(str(nom)[:28], callback_data=f"tahl:s:{i}"))
         if len(qator) == 2:
             qatorlar.append(qator)
             qator = []
@@ -421,13 +421,13 @@ def _tanlov_tugmalari(holat, sahifa):
         qatorlar.append(qator)
     if jami > 1:
         qatorlar.append([
-            InlineKeyboardButton("⬅️", callback_data=f"tl:p:{max(sahifa - 1, 0)}"),
-            InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tl:n"),
-            InlineKeyboardButton("➡️", callback_data=f"tl:p:{min(sahifa + 1, jami - 1)}"),
+            InlineKeyboardButton("⬅️", callback_data=f"tahl:p:{max(sahifa - 1, 0)}"),
+            InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tahl:n"),
+            InlineKeyboardButton("➡️", callback_data=f"tahl:p:{min(sahifa + 1, jami - 1)}"),
         ])
     yangi_nom = {"manba": "✍️ Yangi manba"}.get(holat["tur"], "✍️ Yangi nom")
-    qatorlar.append([InlineKeyboardButton(yangi_nom, callback_data="tl:y")])
-    qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tl:o")])
+    qatorlar.append([InlineKeyboardButton(yangi_nom, callback_data="tahl:y")])
+    qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tahl:o")])
     return InlineKeyboardMarkup(qatorlar)
 
 
@@ -442,7 +442,7 @@ async def _tanlov_korsat(q, context, p, tur):
         qiymatlar = await ch.distinct("event", {"rarity": daraja})
         sarlavha = (
             "🎪 <b>Eventni tanlang</b> yoki yangisini yozing:" if daraja == "special"
-            else "🏷️ <b>Categoryni tanlang</b> yoki yangisini yozing:"
+            else "🏷️ <b>Kategoriyani tanlang</b> yoki yangisini yozing:"
         )
     items = sorted({str(x) for x in qiymatlar if x}, key=lambda x: x.lower())
     holat = {"pid": p["_id"], "tur": tur, "items": items,
@@ -494,7 +494,7 @@ async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     if amal in ("ism", "qayta"):
         if amal == "qayta" and not p.get("event"):
-            await q.answer("Bu waifuda event/category yo'q", show_alert=True)
+            await q.answer("Bu waifuda event/kategoriya yo'q", show_alert=True)
             return
         kutish[q.from_user.id] = {
             "pid": p["_id"], "maydon": amal,
@@ -503,7 +503,7 @@ async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             f"✍️ {_MAYDON_NOMI[amal]} ni yozing:",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("↩️ Bekor", callback_data="td:c")]]
+                [[InlineKeyboardButton("↩️ Bekor", callback_data="tahr:c")]]
             ),
         )
         await q.answer()
@@ -528,7 +528,7 @@ async def daraja_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def tanlov_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Mavjud manba/event ro'yxatidan tanlash (tl: tugmalari)
+    # Mavjud manba/event ro'yxatidan tanlash (tahl: tugmalari)
     q = update.callback_query
     if q.from_user.id != _admin_id:
         await q.answer("Faqat admin", show_alert=True)
@@ -568,7 +568,7 @@ async def tanlov_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             f"✍️ {_MAYDON_NOMI[maydon]} ni yozing:",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("↩️ Bekor", callback_data="td:c")]]
+                [[InlineKeyboardButton("↩️ Bekor", callback_data="tahr:c")]]
             ),
         )
         await q.answer()
@@ -653,7 +653,7 @@ async def tahrirlash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if len(qismlar) != 4:
         await xabar.reply_text(
             "✏️ Tahrirlash :\n"
-            "<code>/tahrirlash 4821</code> — tugmalar bilan (ism, manba, daraja, event/category)\n\n"
+            "<code>/tahrirlash 4821</code> — tugmalar bilan (ism, manba, daraja, event/kategoriya)\n\n"
             "Yoki bir qatorda:\n"
             "<code>/tahrirlash 4821 | Ism | Manba | Daraja</code>\n"
             "O'zgarmasin desangiz - yozing, masalan:\n"
@@ -830,8 +830,8 @@ def ulash(ilova, baza, admin_id, nodirlik_kaliti, nodirlik):
         )
     )
     ilova.add_handler(CallbackQueryHandler(ochirish_tugma, pattern=r"^oc:"))
-    ilova.add_handler(CallbackQueryHandler(daraja_tugma, pattern=r"^td:"))
-    ilova.add_handler(CallbackQueryHandler(tanlov_tugma, pattern=r"^tl:"))
+    ilova.add_handler(CallbackQueryHandler(daraja_tugma, pattern=r"^tahr:"))
+    ilova.add_handler(CallbackQueryHandler(tanlov_tugma, pattern=r"^tahl:"))
     ilova.add_handler(
         MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, tahrir_matn),
         group=-11,

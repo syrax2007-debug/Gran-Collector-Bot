@@ -83,7 +83,7 @@ def _matn(doc, NODIRLIK):
         f"🎬 <b>Manba</b> : {_k(doc['anime'])}\n"
         f"🏷 <b>Daraja</b> : {n}\n"
         + (
-            f"{'🏷️ <b>Category</b>' if doc['rarity'] == 'extra' else '🎪 <b>Event</b>'}"
+            f"{'🏷️ <b>Kategoriya</b>' if doc['rarity'] == 'extra' else '🎪 <b>Event</b>'}"
             f" : {_k(doc['event'])}\n" if doc.get("event") else ""
         )
         + f"🧑‍💻 Yukladi : <a href=\"tg://user?id={doc['yukladi']}\">{_k(doc.get('yukladi_ism') or doc['yukladi'])}</a>"

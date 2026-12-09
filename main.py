@@ -92,12 +92,12 @@ NODIRLIK_NOMLARI = {
     "afsonaviy": "legendary",
 }
 
-# Daraja yulduzlari (5 tadan). COLLECTOR va MAX yulduzsiz, alohida darajalar
+# Daraja yulduzlari (6 tadan): ELITA 1 ... EXTRA 5, MAX 6. COLLECTOR yulduzsiz - u event
 YULDUZ = {
-    "common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5,
+    "common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5, "max": 6,
 }
-YULDUZ_JAMI = 5
-MAX_BELGI = "☆ ★ ✮ ★ ☆"
+YULDUZ_JAMI = 6
+YULDUZ_TOLA, YULDUZ_BOSH = "✮", "☆"
 # Oddiy chiqishdan chiqarib tashlanadigan darajalar
 YOPIQ_DARAJALAR = ["special", "Special", "max", "Max", "MAX"]
 
@@ -146,17 +146,16 @@ def yulduz_matni(p, qator=False):
     # qator=False : faqat qiymat (ro'yxatlar uchun)
     # qator=True  : tayyor qalin sarlavhali qator (kartochkalar uchun)
     k = str(p["rarity"]).lower()
-    if k == "max":
-        sarlavha, qiymat = "MAX", MAX_BELGI
-    elif k == "special":
-        sarlavha, qiymat = "Event", K(p.get("event") or "COLLECTOR")
+    if k == "special":
+        # COLLECTOR yulduzsiz : "COLLECTOR : Event nomi"
+        sarlavha, qiymat = "COLLECTOR", K(p.get("event") or "—")
     else:
         soni = YULDUZ.get(k, 1)
-        sarlavha, qiymat = "Rank", "★" * soni + "☆" * (YULDUZ_JAMI - soni)
+        sarlavha, qiymat = "Rank", YULDUZ_TOLA * soni + YULDUZ_BOSH * (YULDUZ_JAMI - soni)
     if qator:
         satr = f"🎗️ <b>{sarlavha}</b> : {qiymat}"
         if k == "extra" and p.get("event"):
-            satr += f"\n🏷️ <b>Category</b> : {K(p['event'])}"
+            satr += f"\n🏷️ <b>Kategoriya</b> : {K(p['event'])}"
         return satr
     return qiymat
 

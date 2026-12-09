@@ -193,20 +193,18 @@ async def ega_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ---------- /waifu : waifu haqida to'liq ma'lumot ----------
-YULDUZ = {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5}
+YULDUZ = {"common": 1, "rare": 2, "epic": 3, "legendary": 4, "extra": 5, "max": 6}
 
 
 def _daraja_qator(p):
     k = str(p["rarity"]).lower()
-    if k == "max":
-        return "🎗️ <b>MAX</b> : ☆ ★ ✮ ★ ☆"
     if k == "special":
-        return f"🎗️ <b>Event</b> : {toza(p.get('event') or 'COLLECTOR')}"
+        return f"🎗️ <b>COLLECTOR</b> : {toza(p.get('event') or '—')}"
     y = YULDUZ.get(k, 1)
     return (
-        f"🎗️ <b>Daraja</b> : {DARAJA.get(k, str(p['rarity']))}  "
-        + "★" * y + "☆" * (5 - y)
-        + (f"\n🏷️ <b>Category</b> : {toza(p['event'])}" if k == "extra" and p.get("event") else "")
+        f"🎗️ <b>Rank</b> : {DARAJA.get(k, str(p['rarity']))}  "
+        + "✮" * y + "☆" * (6 - y)
+        + (f"\n🏷️ <b>Kategoriya</b> : {toza(p['event'])}" if k == "extra" and p.get("event") else "")
     )
 
 
@@ -283,12 +281,10 @@ async def waifu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     yulduz = YULDUZ.get(k, 1)
     qator = [
         f"🗽 <b>Ismi</b> : {ism_belgi(p)}",
-        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}",
         _daraja_qator(p),
         f"👀 <b>Manba</b> : {toza(p['anime'])}",
+        f"🔢 <b>Raqam</b> : {p.get('raqam', '?')}",
     ]
-    if p.get("event"):
-        qator.append(f"🎪 Event : {toza(p['event'])}")
     if ("narx_" + k) in S.RO:
         qator.append(f"💰 Daraja narxi : 🪙 {S.ol('narx_' + k)}")
     qator.append(
