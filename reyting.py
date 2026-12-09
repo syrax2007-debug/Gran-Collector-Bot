@@ -218,6 +218,57 @@ def _waifu_matni(p):
     )
 
 
+WAIFU_SAHIFA = 10
+
+
+async def _waifu_royxat(s, tok, sahifa):
+    """Ism bo'yicha (qisman, katta-kichik farqsiz) barcha mos waifular."""
+    topilgan = [
+        d async for d in _baza["characters"].find(
+            {"name": {"$regex": re.escape(s), "$options": "i"}}
+        )
+    ]
+    if not topilgan:
+        return "🔍 Bunday waifu topilmadi", None
+    topilgan.sort(key=lambda d: (str(d["name"]).lower(), d.get("raqam") or 0))
+    jami = len(topilgan)
+    sahifalar = max(1, math.ceil(jami / WAIFU_SAHIFA))
+    sahifa = max(0, min(sahifa, sahifalar - 1))
+    qator = [
+        f"• {toza(d['name'])} "
+        f"{DARAJA.get(str(d['rarity']).lower(), '🔸').split()[-1]}"
+        f" — <code>{d.get('raqam', '?')}</code>"
+        for d in topilgan[sahifa * WAIFU_SAHIFA:(sahifa + 1) * WAIFU_SAHIFA]
+    ]
+    matn = (
+        f"🔎 <b>Topildi</b> : {jami} ta"
+        + (f" • sahifa {sahifa + 1}/{sahifalar}" if sahifalar > 1 else "")
+        + "\n\n" + "\n".join(qator)
+        + "\n\nBatafsil : <code>/waifu raqam</code>"
+    )
+    tugmalar = []
+    if sahifa > 0:
+        tugmalar.append(InlineKeyboardButton("⬅️ Oldingi", callback_data=f"wl:{tok}:{sahifa - 1}"))
+    if sahifa < sahifalar - 1:
+        tugmalar.append(InlineKeyboardButton("Keyingi ➡️", callback_data=f"wl:{tok}:{sahifa + 1}"))
+    return matn, (InlineKeyboardMarkup([tugmalar]) if tugmalar else None)
+
+
+async def waifu_royxat_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    _, tok, sah = q.data.split(":")
+    s = context.application.bot_data.get("wl", {}).get(tok)
+    if not s:
+        await q.answer("Qidiruv eskirdi, qayta yozing", show_alert=True)
+        return
+    matn, tugma = await _waifu_royxat(s, tok, int(sah))
+    try:
+        await q.edit_message_text(matn, parse_mode="HTML", reply_markup=tugma)
+    except Exception:
+        pass
+    await q.answer()
+
+
 async def waifu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     xabar = update.message
     if not context.args:
@@ -230,49 +281,21 @@ async def waifu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     s = " ".join(context.args).strip().lstrip("#")
     personajlar = _baza["characters"]
-    p = None
-    if s.isdigit():
-        p = await personajlar.find_one({"raqam": int(s)})
+    if not s.isdigit():
+        # Ism bo'yicha qidiruv: doim ro'yxat (1 ta bo'lsa ham), 10 tadan sahifa
+        tok = str(context.application.bot_data.get("wl_n", 0) + 1)
+        context.application.bot_data["wl_n"] = int(tok)
+        qidiruv = context.application.bot_data.setdefault("wl", {})
+        if len(qidiruv) > 200:
+            qidiruv.clear()
+        qidiruv[tok] = s
+        matn, tugma = await _waifu_royxat(s, tok, 0)
+        await xabar.reply_text(matn, parse_mode="HTML", reply_markup=tugma)
+        return
+    p = await _baza["characters"].find_one({"raqam": int(s)})
     if not p:
-        # Bir xil ismli waifular ko'p bo'lishi mumkin (turli manba): hammasini ko'rsatamiz
-        topilgan = [
-            d async for d in personajlar.find(
-                {"name": {"$regex": f"^{re.escape(s)}$", "$options": "i"}}
-            ).limit(WAIFU_RO_SONI + 1)
-        ]
-        if not topilgan:
-            topilgan = [
-                d async for d in personajlar.find(
-                    {"name": {"$regex": re.escape(s), "$options": "i"}}
-                ).limit(WAIFU_RO_SONI + 1)
-            ]
-        if not topilgan:
-            await xabar.reply_text("🔍 Bunday waifu topilmadi")
-            return
-        if len(topilgan) > 1:
-            topilgan.sort(key=lambda d: (str(d["name"]).lower(), d.get("raqam") or 0))
-            ortiqcha = len(topilgan) > WAIFU_RO_SONI
-            bloklar = [
-                f"• {toza(d['name'])} "
-                f"{DARAJA.get(str(d['rarity']).lower(), '🔸').split()[-1]}"
-                f" — <code>{d.get('raqam', '?')}</code>"
-                for d in topilgan[:WAIFU_RO_SONI]
-            ]
-            bosh = "🔎 Bir nechta waifu topildi. Raqami bilan yozing:\n\n"
-            oxir = "\n\n<code>/waifu raqam</code>"
-            if ortiqcha:
-                oxir += "\nℹ️ Ro'yxat uzun: ismni aniqroq yozing"
-            qismlar, joriy = [], bosh
-            for blok in bloklar:
-                if len(joriy) + len(blok) + 1 > 3500:
-                    qismlar.append(joriy)
-                    joriy = ""
-                joriy += blok + "\n"
-            qismlar.append(joriy.rstrip() + oxir)
-            for q in qismlar:
-                await xabar.reply_text(q, parse_mode="HTML")
-            return
-        p = topilgan[0]
+        await xabar.reply_text("🔍 Bunday raqamli waifu topilmadi")
+        return
 
     sanash = Counter()
     async for d in _baza["collection"].find({"char_id": p["_id"]}):
@@ -401,4 +424,5 @@ def ulash(ilova, baza):
     ilova.add_handler(CommandHandler("ega", ega))
     ilova.add_handler(CallbackQueryHandler(ega_tugma, pattern=r"^eg:"))
     ilova.add_handler(CommandHandler("waifu", waifu))
+    ilova.add_handler(CallbackQueryHandler(waifu_royxat_tugma, pattern=r"^wl:"))
     ilova.add_handler(CommandHandler("coin", coin))
