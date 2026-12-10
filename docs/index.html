@@ -177,6 +177,10 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
   #tab-oyin:has(#g-kart:not([hidden])) .gsel .in{padding-block:4px}
   #tab-oyin:has(#g-kart:not([hidden])) .gsel .ic{font-size:20px}
   #ginfo{height:46px;font-size:11px;line-height:1.4}
+  .sc:has(#g-s5:not([hidden])),.sc:has(#g-slot:not([hidden])){padding:8px 12px 8px}
+  #tab-oyin:has(#g-s5:not([hidden])) .title,#tab-oyin:has(#g-slot:not([hidden])) .title{display:none}
+  #tab-oyin:has(#g-s5:not([hidden])) .gsel .in,#tab-oyin:has(#g-slot:not([hidden])) .gsel .in{padding-block:4px}
+  #tab-oyin:has(#g-s5:not([hidden])) .gsel .ic,#tab-oyin:has(#g-slot:not([hidden])) .gsel .ic{font-size:20px}
   #gmsg{height:34px;font-size:12px}
   #again{height:36px}
   .board{gap:4px;margin:4px 0 6px}
@@ -239,6 +243,10 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
 .sy5.hold div{display:flex;flex-direction:column;align-items:center;gap:1px}
 .sy5.hold.jp{background:rgba(255,40,80,.35);box-shadow:inset 0 0 0 2px #ff5a7a}
 .sy5.hold .hv{font-size:11px;font-weight:700;color:#ffe9a0;line-height:1.1;font-family:var(--head)}
+.sy5.pop{animation:s5pop .5s ease-out;box-shadow:inset 0 0 0 2px #ffd24a;background:rgba(255,210,74,.22)}
+.r5.hot{border-color:#ffd24a;box-shadow:inset 0 0 14px #000,0 0 14px 2px rgba(255,210,74,.85);animation:hotp .22s ease-in-out infinite alternate}
+.r5.hot.coin{border-color:#ff9a1a;box-shadow:inset 0 0 14px #000,0 0 14px 2px rgba(255,154,26,.9)}
+@keyframes hotp{to{filter:brightness(1.35)}}
 .sy5.win{background:rgba(255,210,74,.2);box-shadow:inset 0 0 0 2px #ffd24a}
 .sy5.sc{background:rgba(255,45,61,.25);box-shadow:inset 0 0 0 2px var(--neon)}
 #s5info{text-align:center;color:var(--muted);margin-bottom:8px;font-size:13px;line-height:1.6}
@@ -653,6 +661,92 @@ function esc(s) {
   });
 }
 function buzz() { try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
+
+/* ---------- Tovushlar (Web Audio : fayl yo'q, kod bilan yasaladi) ---------- */
+var SND = (function () {
+  var ctx = null, master = null, on = true, vol = 1, nb = null, last = {};
+  try {
+    var s0 = localStorage.getItem("snd"); if (s0 !== null) on = s0 === "1";
+    var v0 = Number(localStorage.getItem("sndv2")); if (v0 > 0) vol = v0;
+  } catch (e) {}
+  function C() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ctx.state === "suspended") { try { ctx.resume(); } catch (e2) {} }
+    if (!master) {
+      master = ctx.createGain(); master.gain.value = 1.8; // umumiy kuchaytirgich (siqgichsiz)
+      master.connect(ctx.destination);
+    }
+    return ctx;
+  }
+  function tone(f, d, type, g, t0, f2) {
+    var c = C(); if (!c) return;
+    var t = c.currentTime + (t0 || 0), o = c.createOscillator(), a = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(Math.max((g || 0.2) * vol, 0.0002), t + 0.012);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(a); a.connect(master); o.start(t); o.stop(t + d + 0.03);
+  }
+  function noise(d, g, t0, f1, f2, type) {
+    var c = C(); if (!c) return;
+    if (!nb) { nb = c.createBuffer(1, c.sampleRate, c.sampleRate); var ch = nb.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+    var t = c.currentTime + (t0 || 0), src = c.createBufferSource(), fl = c.createBiquadFilter(), a = c.createGain();
+    src.buffer = nb; src.loop = true; fl.type = type || "bandpass";
+    fl.frequency.setValueAtTime(f1, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(Math.max((g || 0.2) * vol, 0.0002), t + 0.015);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    src.connect(fl); fl.connect(a); a.connect(master); src.start(t); src.stop(t + d + 0.03);
+  }
+  function arp(notes, step, type, g, len) { notes.forEach(function (f, i) { tone(f, len || 0.22, type || "triangle", g || 0.2, i * step); }); }
+  var B = {
+    tik: function () { tone(1200, 0.035, "sine", 0.1, 0, 800); },
+    flip: function () { noise(0.14, 0.12, 0, 900, 3200); tone(500, 0.08, "triangle", 0.08, 0.02, 900); },
+    tanga: function () { tone(1318, 0.09, "square", 0.08); tone(1976, 0.3, "square", 0.08, 0.07); },
+    bomba: function () { noise(0.7, 0.45, 0, 1800, 90, "lowpass"); tone(110, 0.6, "sawtooth", 0.25, 0, 38); },
+    spin: function () { arp([330, 392, 494, 587, 659], 0.09, "triangle", 0.07, 0.12); },
+    stop: function () { tone(170, 0.12, "sine", 0.28, 0, 70); noise(0.05, 0.12, 0, 2500, 1500); },
+    lose: function () { tone(330, 0.22, "triangle", 0.14); tone(247, 0.4, "triangle", 0.14, 0.2, 200); },
+    small: function () { arp([784, 988, 1319], 0.08, "triangle", 0.18, 0.2); },
+    mid: function () { arp([523, 659, 784, 1047, 1319], 0.085, "triangle", 0.2, 0.25); tone(2093, 0.5, "sine", 0.07, 0.45); },
+    big: function () {
+      arp([523, 659, 784, 1047], 0.11, "square", 0.1, 0.3); arp([1047, 1319, 1568, 2093], 0.1, "triangle", 0.17, 0.35);
+      tone(131, 0.9, "sawtooth", 0.1, 0, 262);
+      for (var i = 0; i < 8; i++) tone(2400 + (i % 4) * 300, 0.12, "sine", 0.06, 0.55 + i * 0.07);
+    },
+    bonus: function () {
+      tone(220, 1.1, "sawtooth", 0.07, 0, 880); noise(1.0, 0.1, 0, 400, 5000);
+      arp([659, 784, 988, 1319, 1568, 1976], 0.1, "triangle", 0.17, 0.4);
+    },
+    scat: function (k) { var f = [880, 1109, 1397, 1760, 2217][Math.min(k || 0, 4)]; tone(f, 0.4, "triangle", 0.2); tone(f * 1.5, 0.5, "sine", 0.12, 0.05); tone(f * 2, 0.55, "sine", 0.07, 0.1); },
+    coin: function (k) { var f = [1175, 1397, 1760, 2093, 2349, 2794][Math.min(k || 0, 5)]; tone(f, 0.08, "square", 0.09); tone(f * 1.5, 0.3, "square", 0.08, 0.06); },
+    tens: function (d) { d = d || 1; tone(220, d, "triangle", 0.1, 0, 1500); tone(110, d, "sine", 0.12, 0, 440); },
+    tbput: function () { tone(1568, 0.1, "square", 0.08); tone(2349, 0.35, "sine", 0.1, 0.06); },
+    tbjp: function () { arp([1047, 1319, 1568, 2093, 2637], 0.07, "square", 0.09, 0.3); tone(3136, 0.7, "sine", 0.12, 0.35); },
+    sandiq: function () { tone(120, 0.5, "sawtooth", 0.1, 0, 300); noise(0.4, 0.09, 0, 500, 1800); arp([880, 1109, 1319, 1760], 0.09, "triangle", 0.15, 0.3); }
+  };
+  return {
+    p: function (n, a) {
+      if (!on || !B[n]) return;
+      var t = Date.now(); if (last[n] && t - last[n] < 45) return; last[n] = t;
+      try { B[n](a); } catch (e) {}
+    },
+    unlock: function () { if (on) C(); },
+    isOn: function () { return on; },
+    vol: function () { return vol; },
+    setOn: function (x) { on = !!x; try { localStorage.setItem("snd", on ? "1" : "0"); } catch (e) {} if (on) C(); },
+    setVol: function (v) { vol = v; try { localStorage.setItem("sndv2", String(v)); } catch (e) {} }
+  };
+})();
+// har bosilganda yengil "tik" (o'yin tugmalari o'z tovushini chaladi)
+document.addEventListener("pointerdown", function () { SND.unlock(); }, true);
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest(".gc, #spin, #s5spin")) return;
+  if (t.closest("button, .chip, .bev, .gsel, a, [data-act], .nav, .tabbtn, label")) SND.p("tik");
+}, true);
 function onlayn() { return !!(API_URL && tg && tg.initData); }
 
 function toast(t) {
@@ -974,7 +1068,7 @@ async function sotibOl(k) {
   if (buying) return;
   var q = qutiOl(k); if (!q) return;
   if (coins < q.narx) { $("modal").classList.remove("on"); toast("TANGA YETMAYDI : KERAK 🪙 " + q.narx); return; }
-  buying = true;
+  buying = true; SND.p("sandiq");
   var item = null;
   if (onlayn()) {
     var r;
@@ -999,7 +1093,7 @@ async function sotibOl(k) {
   }
   buying = false;
   stats(); shop();
-  celebrate(q.r >= 4 ? "big" : q.r >= 3 ? "mid" : "small");
+  celebrate(q.r >= 4 ? "big" : q.r >= 3 ? "mid" : "small", true);
   openModal(item, false, "🎁 " + RAR[q.r].n + " SANDIQ OCHILDI !");
 }
 
@@ -1300,6 +1394,7 @@ $("board").addEventListener("click", async function (e) {
     if (coins < replayCost) { toast("TANGA YETMAYDI : KERAK 🪙 " + replayCost); return; }
   }
   gameBusy = true;
+  SND.p("flip");
   $("gmsg").textContent = "⏳ ...";
   var pick = Number(b.dataset.i);
   try {
@@ -1338,9 +1433,9 @@ $("board").addEventListener("click", async function (e) {
       setTimeout(function () { openModal(toItem(d.natija), false, "🎉 SIZ YUTDINGIZ !"); }, 450);
       loadCollection();
     } else if (d.natija.tur === "bomba") {
-      xabar = "💣 BOMBA !";
+      xabar = "💣 BOMBA !"; SND.p("bomba");
     } else {
-      if (d.natija.katta) celebrate("mid");
+      if (d.natija.katta) celebrate("mid"); else SND.p("tanga");
       xabar = (d.natija.katta ? "✨ KATTA SOVRIN ! " : "") + "🪙 +" + d.natija.miqdor;
     }
     if (d.bitdi) {
@@ -1363,7 +1458,8 @@ $("board").addEventListener("click", async function (e) {
 
 
 /* ---------- Tabrik effekti (konfetti) ---------- */
-function celebrate(level) {
+function celebrate(level, mute) {
+  if (!mute) SND.p(level === "big" ? "big" : level === "mid" ? "mid" : "small");
   var c = $("fx"); if (!c) return;
   var x = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
@@ -1500,7 +1596,7 @@ async function spin() {
   if (sLeft() <= 0) { toast("BUGUNGI AYLANTIRISHLAR TUGADI"); return; }
   spinning = true;
   var rs = $("reels"); rs.classList.remove("win", "lose");
-  $("smsg").textContent = "🎰 AYLANMOQDA...";
+  $("smsg").textContent = "🎰 AYLANMOQDA..."; SND.p("spin");
   $("spin").disabled = true;
   var o, wonItem = null, newSt = null, newCoins = null;
   var pullikNiyat = sFree() <= 0 && sPaid();
@@ -1541,7 +1637,7 @@ async function spin() {
     reel.classList.add("spin"); reel.classList.remove("stop");
     st.style.transition = "transform " + dur + "s cubic-bezier(.12,.8,.18,1)";
     st.style.transform = "translateY(-" + ((N - 1) * cell) + "px)";
-    setTimeout(function () { reel.classList.remove("spin"); reel.classList.add("stop"); buzz(); }, dur * 1000);
+    setTimeout(function () { reel.classList.remove("spin"); reel.classList.add("stop"); buzz(); SND.p("stop"); }, dur * 1000);
   });
   await wait(1700 + 2 * 750 + 350);
   spinning = false;
@@ -1556,7 +1652,7 @@ async function spin() {
     setTimeout(function () { openModal(it, false, "🎉 " + sw.n + " WAIFU !"); }, 700);
     if (onlayn()) loadCollection();
   } else if (o.k === "n") {
-    rs.classList.add("lose");
+    rs.classList.add("lose"); SND.p("lose");
     $("smsg").textContent = "😔 BELGILAR MOS KELMADI. YANA URINING !";
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error"); } catch (e) {}
   } else {
@@ -1694,7 +1790,10 @@ function s5info() {
   $("s5turbo").classList.toggle("on", s5turbo);
 }
 function s5spinTo(g, fast, w) {
-  var cell = s5cell(), base = (fast ? 0.55 : 0.9) * (s5turbo ? 0.45 : 1), step = (fast ? 0.18 : 0.35) * (s5turbo ? 0.4 : 1);
+  var cell = s5cell(), tz = s5turbo ? 0.45 : 1, base = (fast ? 0.55 : 0.7) * tz, step = (fast ? 0.18 : 0.26) * (s5turbo ? 0.4 : 1);
+  var az = s5turbo ? 0.65 : 1; // kutish effekti turboda ham yaxshi sezilsin
+  var okS = !fast && S5WB.indexOf(s5bet) > -1, okC = !fast && S5TB.indexOf(s5bet) > -1;
+  var sc = 0, cn = 0, extra = 0, maxT = 0, prevT = 0, tensT = -1;
   document.querySelectorAll(".r5").forEach(function (r, c) {
     var st = r.firstElementChild, h = "", j;
     if (g[0][c] === null) {
@@ -1702,22 +1801,41 @@ function s5spinTo(g, fast, w) {
       r.style.height = (cell * 3) + "px"; st.style.transition = "none"; st.style.transform = "translateY(0)"; st.innerHTML = h;
       return;
     }
-    for (j = 0; j < S5N; j++) h += s5sy(s5rnd(w), cell);
+    // oldingi baraban(lar)da 1+ 🎁 yoki 3+ 💰 tushgan bo'lsa : qolgan barabanlar juda tez va uzoq aylanadi
+    var ant = (okS && sc >= 1) ? "s" : (okC && cn >= 3) ? "c" : "";
+    var N = S5N + (ant ? 150 : 0);
+    for (j = 0; j < N; j++) h += s5sy(s5rnd(w), cell);
     for (j = 0; j < 3; j++) h += s5sy(g[j][c], cell);
     r.style.height = (cell * 3) + "px";
     st.style.transition = "none"; st.style.transform = "translateY(0)"; st.innerHTML = h; void st.offsetHeight;
-    var dur = base + c * step;
+    if (ant) extra += 0.9 * az;
+    var dur = base + c * step + extra;
     r.classList.add("spin");
-    st.style.transition = "transform " + dur + "s cubic-bezier(.12,.8,.18,1)";
-    st.style.transform = "translateY(-" + (S5N * cell) + "px)";
-    setTimeout(function () { r.classList.remove("spin"); buzz(); }, dur * 1000);
+    if (ant) {
+      // nur va tovush oldindan bilinmasligi uchun : faqat oldingi baraban to'xtagan paytda yonadi
+      (function (rr, kind, pt) {
+        setTimeout(function () { rr.classList.add("hot"); if (kind === "c") rr.classList.add("coin"); }, pt * 1000);
+      })(r, ant, prevT);
+      if (tensT < 0) tensT = prevT;
+    }
+    st.style.transition = "transform " + dur + "s " + (ant ? "cubic-bezier(.06,.55,.1,1)" : "cubic-bezier(.12,.8,.18,1)");
+    st.style.transform = "translateY(-" + (N * cell) + "px)";
+    var sBor = sc, cBor = cn, ss = [], cc = [];
+    for (j = 0; j < 3; j++) { if (g[j][c] === 8) { sc++; ss.push(j); } else if (g[j][c] === 10) { cn++; cc.push(j); } }
+    setTimeout(function () {
+      r.classList.remove("spin", "hot", "coin"); buzz(); SND.p("stop");
+      if (okS) ss.forEach(function (k, i) { var e = st.children[N + k]; if (e) e.classList.add("pop"); SND.p("scat", sBor + i); });
+      if (okC) cc.forEach(function (k, i) { var e = st.children[N + k]; if (e) e.classList.add("pop"); SND.p("coin", cBor + i); });
+    }, dur * 1000);
+    prevT = dur; if (dur > maxT) maxT = dur;
   });
-  return wait((base + 4 * step) * 1000 + 350);
+  if (tensT >= 0) setTimeout(function () { SND.p("tens", Math.max(maxT - tensT, 0.8)); }, tensT * 1000);
+  return wait(maxT * 1000 + 350);
 }
 function s5mark(kat) {
   Object.keys(kat).forEach(function (k) {
     var p = k.split(","), strip = document.querySelectorAll(".r5")[+p[1]].firstElementChild;
-    var el = strip.children[S5N + (+p[0])]; if (el) el.classList.add(kat[k]);
+    var el = strip.children[strip.children.length - 3 + (+p[0])]; if (el) el.classList.add(kat[k]);
   });
 }
 function s5demoBonus(b) {
@@ -1758,7 +1876,7 @@ function s5demoTB(g) {
   return { boshi: boshi, qadamlar: steps, tola: tola, x: tola ? 5 : 1, jami: jami, soni: Object.keys(qot).length };
 }
 function s5intro(html) {
-  celebrate("big"); buzz();
+  celebrate("big", true); buzz(); SND.p("bonus");
   $("s5big").innerHTML = html;
   return new Promise(function (ok) {
     var big = $("s5big"), done = false;
@@ -1781,7 +1899,7 @@ async function s5tb(res) {
     var e = el(q.r, q.c);
     e.className = "sy5 hold" + (q.jp ? " jp" : ""); e.style.fontSize = "";
     e.innerHTML = "<div>💰<span class='hv'>" + (q.jp ? q.jp + "<br>" : "") + q.v + "</span></div>";
-    held[q.r + "," + q.c] = 1; sum += q.v;
+    held[q.r + "," + q.c] = 1; sum += q.v; SND.p(q.jp ? "tbjp" : "tbput");
   }
   function banner() { bn.textContent = "💰 QAYTA AYLANISH : " + left + " • 🪙 " + sum + " • " + Object.keys(held).length + "/15"; }
   box.classList.add("bonus"); bn.classList.add("on");
@@ -1842,7 +1960,7 @@ async function s5play() {
   if (s5busy) return;
   if (coins < s5bet) { toast("TANGA YETMAYDI : KERAK 🪙 " + s5bet); return; }
   s5busy = true; s5info();
-  $("s5msg").textContent = "🎰 AYLANMOQDA..."; $("s5pr").innerHTML = "";
+  $("s5msg").textContent = "🎰 AYLANMOQDA..."; $("s5pr").innerHTML = ""; SND.p("spin");
   var res, bet = s5bet, out = { stop: true };
   try {
     if (onlayn()) {
@@ -1871,8 +1989,8 @@ async function s5play() {
     if (res.tb) s5find(res.g, 10).forEach(function (k) { s5mark((function () { var o = {}; o[k] = "sc"; return o; })()); });
     var m = $("s5msg"), base = res.base;
     if (base >= bet * 10) { m.textContent = "🔥 KATTA YUTUQ : +" + base + " TANGA !"; celebrate("mid"); }
-    else if (base > 0) { m.textContent = "🪙 +" + base + " TANGA YUTDINGIZ"; if (base >= bet) celebrate("small"); }
-    else m.textContent = (res.bonus || res.tb) ? "🎉 BONUS TUSHDI !" : "😔 BU SAFAR YUTUQ YO'Q";
+    else if (base > 0) { m.textContent = "🪙 +" + base + " TANGA YUTDINGIZ"; if (base >= bet) celebrate("small"); else SND.p("tanga"); }
+    else { m.textContent = (res.bonus || res.tb) ? "🎉 BONUS TUSHDI !" : "😔 BU SAFAR YUTUQ YO'Q"; if (!res.bonus && !res.tb) SND.p("lose"); }
     if (res.tb) { await wait(900); await s5tb(res); m.textContent = "💰 TANGA BONUSI : +" + res.tb.jami + " 🪙" + (base ? " • CHIZIQ +" + base : ""); coins += res.tb.jami; stats(); }
     if (res.bonus) { await wait(900); await s5bonus(res); }
     coins = res.coins; stats();
@@ -2051,7 +2169,16 @@ function sozHtml() {
   SHAF.forEach(function (s, i) {
     h += '<button class="chip' + (i === shafI ? ' on' : '') + '" data-shaf="' + i + '">' + s.n + '</button>';
   });
-  return h + '</div><button class="btn ghost" data-act="close">YOPISH</button>';
+  h += '</div><div class="msub" style="margin:0">TOVUSH</div><div class="chips" style="justify-content:center;margin:0">';
+  h += '<button class="chip' + (SND.isOn() ? ' on' : '') + '" data-snd="on">🔊 YOQILGAN</button><button class="chip' + (!SND.isOn() ? ' on' : '') + '" data-snd="off">🔇 O\'CHIRILGAN</button></div>';
+  if (SND.isOn()) {
+    h += '<div class="chips" style="justify-content:center;margin:0">';
+    [["PAST", 0.3], ["O'RTA", 0.6], ["YUQORI", 1]].forEach(function (x) {
+      h += '<button class="chip' + (Math.abs(SND.vol() - x[1]) < 0.05 ? ' on' : '') + '" data-sv="' + x[1] + '">' + x[0] + '</button>';
+    });
+    h += '</div>';
+  }
+  return h + '<button class="btn ghost" data-act="close">YOPISH</button>';
 }
 $("setBtn").addEventListener("click", function () {
   $("mcont").innerHTML = sozHtml();
@@ -2060,7 +2187,12 @@ $("setBtn").addEventListener("click", function () {
 });
 $("mcont").addEventListener("click", function (e) {
   var a = e.target.closest("[data-tema]"), b = e.target.closest("[data-shaf]");
-  if (a) {
+  var sd = e.target.closest("[data-snd]"), sv = e.target.closest("[data-sv]");
+  if (sd) {
+    SND.setOn(sd.dataset.snd === "on"); SND.p("small");
+  } else if (sv) {
+    SND.setVol(Number(sv.dataset.sv)); SND.p("tanga");
+  } else if (a) {
     temaQoy(a.dataset.tema, true);
     if (a.dataset.tema === "qora") shafQoy(2, true);
   } else if (b) {
