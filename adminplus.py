@@ -749,6 +749,7 @@ async def sozlamalar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"⏱ Waifu chiqish oralig'i : {hozir} xabar\n"
         f"👑 MAX : {mx_matn}\n"
         f"⛩️ Faol event : {K(ev.get('nom')) if ev.get('nom') else '—'}\n"
+        "🗂 Event va kategoriyalar : /eventlar\n"
         f"💬 Rasmiy guruh : @{K(_rasmiy)}\n"
         f"✅ Tasdiqlangan guruhlar : {guruhlar}\n\n"
         f"👥 Odamlar : {odamlar}\n"
