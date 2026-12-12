@@ -177,22 +177,6 @@ async def holat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     r = await holat_royxati(_baza, update.effective_user.id)
     await update.message.reply_text(
         "🔔 Holatingiz\n\n" + "\n".join(_bot_matn(x) for x in r)
-        + "\n\n🔕 Kunlik eslatmani o'chirish/yoqish : /bildirish"
-    )
-
-
-async def bildirish_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_chat.type != "private":
-        return
-    uid = update.effective_user.id
-    u = await _baza["users"].find_one({"_id": uid}) or {}
-    ochiq = not u.get("bild_off")
-    await _baza["users"].update_one(
-        {"_id": uid}, {"$set": {"bild_off": ochiq}}, upsert=True
-    )
-    await update.message.reply_text(
-        "🔕 Kunlik eslatma o'chirildi. Yoqish : /bildirish" if ochiq
-        else "🔔 Kunlik eslatma yoqildi. Har kuni bir marta tayyor narsalar haqida xabar beraman."
     )
 
 
@@ -214,7 +198,7 @@ def _tayyorlar(u):
 
 
 async def _yuborish(bot, u, matn, jim=False):
-    # Xabar yuboradi. Bot bloklangan bo'lsa, eslatmalar o'chiriladi
+    # Xabar yuboradi. Bot bloklangan bo'lsa, odam qaytib yozmaguncha qayta urinilmaydi
     try:
         await bot.send_message(
             u["_id"], matn, disable_notification=jim,
@@ -224,7 +208,7 @@ async def _yuborish(bot, u, matn, jim=False):
     except Exception as xato:
         t = str(xato).lower()
         if "blocked" in t or "forbidden" in t or "deactivated" in t:
-            await _baza["users"].update_one({"_id": u["_id"]}, {"$set": {"bild_off": True}})
+            await _baza["users"].update_one({"_id": u["_id"]}, {"$set": {"bild_blok": True}})
         else:
             logging.warning("Eslatma yuborilmadi: %s", xato)
         return False
@@ -240,7 +224,7 @@ async def _yangi_kun(bot):
     while True:
         royxat_ = [
             d async for d in users.find(
-                {"start_bosgan": True, "bild_off": {"$ne": True}, "bild_sana": {"$ne": b}}
+                {"start_bosgan": True, "bild_blok": {"$ne": True}, "bild_sana": {"$ne": b}}
             ).limit(100)
         ]
         if not royxat_:
@@ -254,8 +238,7 @@ async def _yangi_kun(bot):
                 await _yuborish(
                     bot, u,
                     "🌙 Yangi kun ! Limitlar yangilandi :\n\n" + "\n".join(q)
-                    + "\n📦 Sandiq : kunlik limitlar yangilandi"
-                    + "\n\n🔕 O'chirish : /bildirish",
+                    + "\n📦 Sandiq : kunlik limitlar yangilandi",
                 )
             await asyncio.sleep(0.06)
 
@@ -264,7 +247,7 @@ async def _vaqtli(bot):
     # Vaqtga bog'liq limitlar o'z vaqtida: ruletka tanaffusi va yangi foydalanuvchi cheklovi tugashi
     users = _baza["users"]
     hozir = time.time()
-    asos = {"start_bosgan": True, "bild_off": {"$ne": True}}
+    asos = {"start_bosgan": True, "bild_blok": {"$ne": True}}
     # Ruletka: tanaffus tugadi, yana urinish mumkin
     async for u in users.find(dict(asos, rul_blok={"$gt": hozir - 172800, "$lt": hozir})).limit(100):
         if u.get("rul_xabar") == u.get("rul_blok"):
@@ -298,7 +281,16 @@ async def _eslatma(bot):
     await _vaqtli(bot)
 
 
+async def _hammaga_yoq():
+    # Oldin /bildirish bilan o'chirib qo'ygan hamma odamda eslatma qayta yoqiladi
+    try:
+        await _baza["users"].update_many({"bild_off": {"$exists": True}}, {"$unset": {"bild_off": ""}})
+    except Exception as xato:
+        logging.warning("Eslatmalarni qayta yoqib bo'lmadi: %s", xato)
+
+
 async def _sikl(bot):
+    await _hammaga_yoq()
     while True:
         try:
             await _eslatma(bot)
@@ -312,6 +304,12 @@ async def _kutilgan(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         if _vazifa is None or _vazifa.done():
             _vazifa = asyncio.get_running_loop().create_task(_sikl(context.bot))
+        f = update.effective_user
+        if f and update.effective_chat and update.effective_chat.type == "private":
+            # Odam botga qayta yozdi : bloklangan belgisi olib tashlanadi
+            await _baza["users"].update_one(
+                {"_id": f.id, "bild_blok": True}, {"$unset": {"bild_blok": ""}}
+            )
     except Exception as xato:
         logging.warning("Eslatma vazifasini yoqib bo'lmadi: %s", xato)
 
@@ -320,5 +318,4 @@ def ulash(ilova, baza, mini_tugma=None):
     global _baza, _mini
     _baza, _mini = baza, mini_tugma
     ilova.add_handler(CommandHandler("holat", holat))
-    ilova.add_handler(CommandHandler("bildirish", bildirish_buyruq))
     ilova.add_handler(TypeHandler(Update, _kutilgan, block=False), group=-8)
