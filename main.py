@@ -23,6 +23,7 @@ import adminplus
 import haftalik
 import qoshimcha
 import sandiq
+import vip
 import craft
 import bozor
 import sozlama as S
@@ -1025,6 +1026,7 @@ topishmoq.ulash(ilova, baza, ADMIN_ID, RASMIY_GURUH)
 referal.ulash(ilova, baza)
 import bildirish
 bildirish.ulash(ilova, baza, mini_app_tugmasi)
+vip.ulash(ilova, baza, ADMIN_ID)
 reyting.ulash(ilova, baza)
 ismlar.ulash(ilova, baza)
 maxevent.ulash(ilova, baza, ADMIN_ID, RASMIY_GURUH, yulduz_matni)

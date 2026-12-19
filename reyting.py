@@ -8,6 +8,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes
 import ismlar
 import sozlama as S
+import vip
 
 # ---------- Sozlamalar ----------
 TOP_SONI = 10  # /top da nechta odam ko'rsatiladi
@@ -384,6 +385,9 @@ async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     b = bugun()
     u = await users.find_one({"_id": yub.id}) or {}
+    if vip.faol(u):
+        await xabar.reply_text("👑 VIP vaqtida tanga sovg'a qilib bo'lmaydi")
+        return
     ishlatilgan = u.get("coin_yub", 0) if u.get("coin_sana") == b else 0
     if ishlatilgan + n > S.ol("coin_limit"):
         qoldi = max(S.ol("coin_limit") - ishlatilgan, 0)

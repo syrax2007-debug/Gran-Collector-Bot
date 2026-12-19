@@ -13,6 +13,7 @@ from pymongo import AsyncMongoClient
 from main import ilova as telegram_bot
 import haftalik
 import sandiq
+import vip
 import bozor
 import bildirish
 import slot5
@@ -124,6 +125,7 @@ async def foydalanuvchi_ol(baza, f):
         {"$set": {"name": f.get("first_name", "")}},
         upsert=True,
     )
+    await vip.yangila(baza, f["id"])   # VIP : tanga 9999999 ga to'ldiriladi / muddat tugagan bo'lsa qaytariladi
     return await baza["users"].find_one({"_id": f["id"]})
 
 
@@ -622,7 +624,7 @@ async def sandiq_sotib_api(request):
     }
     if kod != "ok":
         return web.json_response(dict({"error": kod}, **{
-            k: v for k, v in d.items() if k in ("narx", "coins")
+            k: v for k, v in d.items() if k in ("narx", "coins", "vip_qolgan")
         }), status=holat_kodi.get(kod, 500))
     tanga, qutilar = await sandiq.holat(baza, f["id"])
     return web.json_response({
@@ -635,7 +637,7 @@ async def sandiq_sotib_api(request):
 
 # ---------- Do'kon (o'yinchilar savdosi) ----------
 BOZOR_STATUS = {
-    "yangi": 403, "yopiq": 403, "taqiq": 403, "limit": 429, "past": 400,
+    "yangi": 403, "yopiq": 403, "taqiq": 403, "limit": 429, "past": 400, "vip": 403,
     "baland": 400, "topilmadi": 404, "yoq": 404, "oz": 400,
     "tanga_yetmaydi": 402, "xato": 500,
 }

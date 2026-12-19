@@ -8,6 +8,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes
 from stil import stil
 import sozlama as S
+import vip
 
 # Do'kon : o'yinchilar o'z waifularini o'zlari belgilagan narxda bir-biriga sotadi.
 # Narx chegarasi daraja narxiga nisbatan (% , /panel dan o'zgartiriladi):
@@ -159,6 +160,8 @@ async def bekor(baza, uid, eid):
 
 async def sotib_ol(baza, uid, eid):
     # (kod, malumot). kod: ok, yangi, yoq, oz, tanga_yetmaydi, xato
+    if await vip.vip_mi(baza, uid):
+        return "vip", {}
     qulf = await S.yangi_qulf(baza, uid)
     if qulf:
         return "yangi", {"qolgan": qulf}
@@ -324,6 +327,7 @@ def _xato_matni(kod, d):
         "yoq": "⌛ Bu e'lon endi mavjud emas (sotilgan yoki bekor qilingan)",
         "oz": "❌ O'zingizning e'loningizni sotib ololmaysiz",
         "tanga_yetmaydi": f"💸 Tanga yetmaydi : kerak 🪙 {d.get('narx')}",
+        "vip": "👑 VIP vaqtida do'kondan waifu sotib bo'lmaydi",
     }.get(kod, "❌ Xatolik, qayta urinib ko'ring")
 
 

@@ -192,7 +192,7 @@ async def max_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # /event 4821 300  -> asosiy guruhda 300 ta xabardan keyin shu waifu chiqadi
 # /event 4821 30m  -> 30 daqiqadan keyin (m = daqiqa, s = soat) birinchi xabarda chiqadi
 # Chiqqandan keyin event o'zi tugaydi. Boshqa guruhlarga chiqmaydi.
-_event_hisob = 0
+# Hisob bazada saqlanadi (sozlamalar/event.hisob): bot qayta ishga tushsa ham yo'qolmaydi
 
 
 def _muddat(matn):
@@ -211,11 +211,10 @@ def _qolgan_matn(d):
     if d.get("vaqt"):
         q = max(0, round(d["vaqt"] - time.time()))
         return f"{q // 3600} soat {q % 3600 // 60} daqiqadan keyin"
-    return f"{max(0, d.get('xabar', 0) - _event_hisob)} ta xabardan keyin"
+    return f"{max(0, (d.get('xabar') or 0) - (d.get('hisob') or 0))} ta xabardan keyin"
 
 
 async def event_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global _event_hisob
     if not await _event_ruxsat(update):
         return
     xabar = update.message
@@ -250,13 +249,12 @@ async def event_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await xabar.reply_text("🔍 Bunday waifu topilmadi")
         return
     tur, n = _muddat(context.args[1])
-    yangi = {"raqam": p["raqam"], "xabar": None, "vaqt": None}
+    yangi = {"raqam": p["raqam"], "xabar": None, "vaqt": None, "hisob": 0}
     if tur == "xabar":
         yangi["xabar"] = n
     else:
         yangi["vaqt"] = time.time() + n
     await col.update_one({"_id": "event"}, {"$set": yangi}, upsert=True)
-    _event_hisob = 0
     await xabar.reply_text(
         f"✅ Event : {p['name']} (№ {p['raqam']})\n"
         f"🎲 {_qolgan_matn(yangi)} asosiy guruhda chiqadi"
@@ -265,24 +263,26 @@ async def event_buyruq(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def event_sana(update, context):
     # Faqat asosiy guruhda hisoblaydi; vaqti kelganda tanlangan waifu chiqadi va event tugaydi
-    global _event_hisob
     chat = update.effective_chat
     if (chat.username or "").lower() != _rasmiy:
         return
-    d = await _baza["sozlamalar"].find_one({"_id": "event"})
+    # Xabarni bazada atomik sanaymiz (qayta ishga tushish yoki ikki nusxa ishlasa ham to'g'ri)
+    d = await _baza["sozlamalar"].find_one_and_update(
+        {"_id": "event", "raqam": {"$nin": [None, 0]}},
+        {"$inc": {"hisob": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
     if not d or not d.get("raqam"):
         return
-    _event_hisob += 1
     if d.get("vaqt"):
         if time.time() < d["vaqt"]:
             return
-    elif _event_hisob < (d.get("xabar") or 1):
+    elif (d.get("hisob") or 0) < (d.get("xabar") or 1):
         return
     if await max_kutilyapti(chat.id):  # MAX hali topilmagan bo'lsa, tegmaymiz
         return
     p = await _baza["characters"].find_one({"raqam": d["raqam"]})
-    await _baza["sozlamalar"].update_one({"_id": "event"}, {"$set": {"raqam": None}})
-    _event_hisob = 0
+    await _baza["sozlamalar"].update_one({"_id": "event"}, {"$set": {"raqam": None, "hisob": 0}})
     if not p:
         return
     await _baza["spawns"].update_one(

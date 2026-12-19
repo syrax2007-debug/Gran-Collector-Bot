@@ -3,6 +3,7 @@ import random
 from datetime import datetime, timedelta, timezone
 import sandiq
 import sozlama as S
+import vip
 
 # Slot 5x3 : 5 baraban, 3 qator, 10 chiziq. Mini App'da "O'yin" bo'limida.
 # Belgilar: 0 Sakura, 1 Dango, 2 Hanafuda, 3 ELITA, 4 SUPER, 5 MEGA (oddiy o'yin: tanga),
@@ -219,7 +220,7 @@ async def oyna(baza, uid, stavka, rng=None):
     rng = rng or random.SystemRandom()
     users = baza["users"]
     b = bugun()
-    lim = S.ol("slot5_kunlik")
+    lim = 0 if await vip.vip_mi(baza, uid) else S.ol("slot5_kunlik")   # VIP : cheksiz
     await users.update_one(
         {"_id": uid, "s5_sana": {"$ne": b}}, {"$set": {"s5_sana": b, "s5_soni": 0}}
     )

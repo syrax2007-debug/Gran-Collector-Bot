@@ -12,6 +12,7 @@ from telegram import (
 from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes
 import haftalik
 import sozlama as S
+import vip
 
 # ---------- Sozlamalar ----------
 TOSHKENT = timezone(timedelta(hours=5))
@@ -384,6 +385,12 @@ async def trade_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
     users = _baza["users"]
     tolovchi, oluvchi = (a, b) if farq > 0 else (b, a)
     miqdor = abs(farq)
+    if miqdor and await vip.vip_mi(_baza, tolovchi):
+        await q.edit_message_text(
+            f"{_ramka}\n👑 <b>VIP tanga bilan to'lay olmaydi</b>", parse_mode="HTML"
+        )
+        await q.answer()
+        return
     if miqdor:
         r = await users.update_one(
             {"_id": tolovchi, "coins": {"$gte": miqdor}},
