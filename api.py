@@ -17,7 +17,7 @@ import vip
 import bozor
 import bildirish
 import slot5
-import kaskad
+import showdown
 import karta6
 import sozlama as S
 
@@ -678,7 +678,7 @@ async def slot5_api(request):
     })
 
 
-async def kaskad_api(request):
+async def showdown_api(request):
     f = tekshir(request.headers.get("X-Init-Data", ""))
     if not f:
         raise web.HTTPUnauthorized(text="Ruxsat yo'q")
@@ -689,7 +689,7 @@ async def kaskad_api(request):
         stavka = int((await request.json()).get("stavka", 0))
     except Exception:
         stavka = 0
-    kod, d = await kaskad.oyna(baza, f["id"], stavka)
+    kod, d = await showdown.oyna(baza, f["id"], stavka)
     if kod != "ok":
         holat = {"stavka": 400, "tanga_yetmaydi": 402, "limit": 429, "yopiq": 403}.get(kod, 500)
         return web.json_response(dict(d, error=kod), status=holat)
@@ -868,7 +868,7 @@ app.router.add_get("/api/photo/{pid}", rasm)
 app.router.add_get("/api/me", me_api)
 app.router.add_post("/api/veb-waifu", veb_waifu_api)
 app.router.add_post("/api/slot5/play", slot5_api)
-app.router.add_post("/api/kaskad/play", kaskad_api)
+app.router.add_post("/api/showdown/play", showdown_api)
 app.router.add_get("/api/bildirish", bildirish_api)
 app.router.add_post("/api/favorite", sevimli_api)
 app.router.add_post("/api/heart", yurak_api)
