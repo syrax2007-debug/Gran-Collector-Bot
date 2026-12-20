@@ -292,9 +292,9 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
 #kst .chip{padding:7px 8px;font-size:12px}
 #kst{flex-wrap:nowrap!important;gap:5px!important;margin-bottom:6px}
 .kwrap{position:relative;margin:0 0 8px}
-#kb{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(10,1fr);gap:2px;height:clamp(236px,calc(100dvh - 402px),470px);background:rgba(0,0,0,.6);border:1.5px solid var(--neon);box-shadow:inset 0 0 14px #000,0 0 12px rgba(255,255,255,.08);padding:3px;overflow:hidden}
-.kc{display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5.2vw,26px);line-height:1;min-width:0;min-height:0;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.35));border:1px solid rgba(255,255,255,.05)}
-.kc.kx{border-color:var(--neon2);box-shadow:inset 0 0 8px var(--neon),0 0 6px var(--neon)}
+#kb{width:min(100%,calc(100vh - 365px));margin:0 auto;display:flex;gap:4px;align-items:center;padding:0;overflow:hidden}
+.kcol{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:3px;background:rgba(0,0,0,.55);border:1.5px solid var(--neon);box-shadow:inset 0 0 10px #000,0 0 8px rgba(224,25,46,.3)}
+.kc{display:flex;align-items:center;justify-content:center;font-size:clamp(24px,8.4vw,40px);line-height:1;aspect-ratio:1/1;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.35));border:1px solid rgba(255,255,255,.05)}
 .kc.kwin{animation:kwn .5s ease-in-out infinite alternate;border-color:#ffd24a;box-shadow:inset 0 0 0 1px #ffd24a,0 0 8px #ffd24a}
 .kc.kgone{animation:kgn .28s ease-in forwards}
 .kc.kfall{animation:kdr var(--w,.38s) cubic-bezier(.3,.9,.4,1)}
@@ -313,9 +313,17 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
 .km.kgot{border-color:#ffd24a;box-shadow:0 0 10px #ffd24a;background:rgba(255,210,74,.2)}
 .km.kbig{display:flex;align-items:center;justify-content:center;gap:10px}.km.kbig b{font-size:11px;color:#ffd24a;letter-spacing:.1em}
 .kpip{display:inline-block;width:9px;height:9px;border:1px solid #ffd24a;transform:rotate(45deg);margin:0 3px}.kpip.on{background:#ffd24a;box-shadow:0 0 8px #ffd24a}
+.kcol.khot{border-color:#ffd24a;box-shadow:inset 0 0 14px rgba(255,210,74,.35),0 0 14px #ffd24a}
+.kc.kspin{filter:blur(1.2px);opacity:.85}
+.kc.klock{color:rgba(255,255,255,.25);background:rgba(0,0,0,.55);font-size:clamp(14px,4.5vw,22px)}
+.kcol.klocked{opacity:.8}
+.kc.kpop{animation:kpop .5s ease-out;box-shadow:inset 0 0 0 2px #ffd24a,0 0 10px #ffd24a}
+@keyframes kpop{50%{transform:scale(1.18)}}
+.kc.kgf{border-color:#ffd24a;box-shadow:inset 0 0 0 2px #ffd24a,0 0 8px #ffd24a}
+.kc.kwild{border-color:#7dffb0;box-shadow:inset 0 0 10px #7dffb0,0 0 8px #7dffb0;background:rgba(125,255,176,.14)}
 .kc.kbox{background:linear-gradient(180deg,rgba(255,210,74,.28),rgba(0,0,0,.3));border-color:#ffd24a}
 #kbw{text-align:center;color:#ffd24a;font-size:11px;min-height:0;line-height:1.4}#kbw:empty{display:none}
-#kmsg{text-align:center;min-height:34px;margin-top:6px;font-weight:700;font-size:14px;line-height:1.5}
+#kmsg{text-align:center;min-height:28px;margin-top:6px;font-weight:700;font-size:14px;line-height:1.5}
 .kmul{display:inline-block;background:var(--neon);color:#fff;padding:0 8px;margin-left:4px;font-size:12px;box-shadow:0 0 10px var(--neon)}
 #s5msg{text-align:center;min-height:38px;margin-top:8px;font-weight:700;font-size:14px;line-height:1.5}
 .s5row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,.08);padding:3px 0;text-align:left}
@@ -624,7 +632,7 @@ temaQoy(temaOl("tema"),false); shafQoy(Number(temaOl("shaf")),false);
       <div class="title"><small>O M A D N I &nbsp; S I N A N G</small><h1 data-g="LUCKY">O'YIN</h1></div>
       <div class="gsel">
         <button class="bev gs on" data-m="kart"><div class="in"><span class="ic">🃏</span><b>KARTALAR</b></div></button>
-        <button class="bev gs" data-m="kaskad"><div class="in"><span class="ic">🧩</span><b>KASKAD</b></div></button>
+        <button class="bev gs" data-m="kaskad"><div class="in"><span class="ic">🧩</span><b>SHOWDOWN</b></div></button>
         <button class="bev gs" data-m="s5"><div class="in"><span class="ic">🎲</span><b>SLOT 5×3</b></div></button>
         <button class="ginf" id="ginfBtn" aria-label="Ma'lumot">?</button>
       </div>
@@ -637,13 +645,13 @@ temaQoy(temaOl("tema"),false); shafQoy(Number(temaOl("shaf")),false);
       </div>
 
       <div id="g-kaskad" hidden>
-        <div id="kinfo">🪙 <b id="kcoin">0</b> &nbsp;•&nbsp; YUTUQ <b id="kwin" style="color:#ffd24a">0</b> <span id="kmul"></span></div>
+        <div id="kinfo"><span id="kdm"></span>🪙 <b id="kcoin">0</b> &nbsp;•&nbsp; YUTUQ <b id="kwin" style="color:#ffd24a">0</b> <span id="kmul"></span></div>
         <div class="chips" id="kst" style="justify-content:center"></div>
         <div class="kwrap"><div id="kb"></div></div>
         <div id="kmeters"></div>
         <div id="kbw"></div>
         <div class="kctl"><button class="chip" id="kturbo">⚡</button><button class="btn" id="kspin">🧩 AYLANTIRISH</button><button class="chip" id="kauto">🔁</button></div>
-        <div id="kmsg">5 TA BIR XIL BELGI YONMA-YON = YUTUQ</div>
+        <div id="kmsg">3 TA BARABANDA BIR XIL BELGI = YUTUQ</div>
       </div>
 
       <div id="g-s5" hidden>
@@ -1582,111 +1590,113 @@ $("ginfBtn").addEventListener("click", ginfOpen);
 $("ginfX").addEventListener("click", function () { $("ginfM").classList.remove("on"); });
 $("ginfM").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("on"); });
 
-/* ---------- KASKAD (8 ustun x 10 qator) + bonus o'yin ---------- */
+/* ---------- SHOWDOWN (6 baraban, ways, kaskad, wild, waifu bonus) : DEMO ---------- */
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-var K_R = 10, K_C = 8, K_MIN = 5, K_ST = [50, 100, 250, 500, 1000], K_BOX = 5;
-var K_SYM = [["SAKURA", "🌸", 22, 0.10], ["DANGO", "🍡", 20, 0.12], ["HANAFUDA", "🎴", 18, 0.15], ["ELITA", "💠", 14, 0.25],
-  ["SUPER", "🌟", 11, 0.40], ["MEGA", "💎", 8, 0.70], ["ULTRA", "🔥", 5, 1.20], ["EXTRA", "🔮", 2, 3.00], ["QUTI", "🎁", 1.2, 0]];
-var K_BS = [["ELITA", "💠", 32, 60], ["SUPER", "🌟", 26, 50], ["MEGA", "💎", 20, 30], ["ULTRA", "🔥", 12, 15], ["EXTRA", "🔮", 6, 6], ["COLLECTOR", "⛩️", 2.5, 5]];
-var K_X = [1, 2, 3, 5], K_KOEF = 2.55, K_MAXQ = 15, K_MAXY = 500;
-var kBet = 100, kBusy = false, kTurbo = false, kAuto = 0, kAutoRun = false, kStop = false, kInit = false, kBm = false;
-try { kTurbo = localStorage.getItem("kturbo") === "1"; kBet = +localStorage.getItem("kbet") || 100; } catch (e) {}
-if (K_ST.indexOf(kBet) < 0) kBet = 100;
-function kT(ms) { return kTurbo ? Math.round(ms * 0.45) : ms; }
-function kTab() { return kBm ? K_BS : K_SYM; }
-function kRnd() { var T = kTab(), tot = 0, i; T.forEach(function (s) { tot += s[2]; }); var r = Math.random() * tot; for (i = 0; i < T.length; i++) { r -= T[i][2]; if (r < 0) return i; } return 0; }
-function kSize(n) { return n >= 15 ? 15 : n >= 10 ? 6 : n >= 7 ? 2.5 : 1; }
-function kGrid() { var g = [], r, c; for (r = 0; r < K_R; r++) { g.push([]); for (c = 0; c < K_C; c++) g[r].push(kRnd()); } return g; }
-function kClusters(g, bm) {
-  var seen = {}, out = [], r, c;
-  for (r = 0; r < K_R; r++) for (c = 0; c < K_C; c++) {
-    var key = r * K_C + c; if (seen[key] || (!bm && g[r][c] === 8)) continue;
-    var s = g[r][c], st = [[r, c]], cells = []; seen[key] = 1;
-    while (st.length) {
-      var p = st.pop(); cells.push(p);
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        var y = p[0] + d[0], x = p[1] + d[1]; if (y < 0 || x < 0 || y >= K_R || x >= K_C) return;
-        var kk = y * K_C + x; if (seen[kk] || g[y][x] !== s) return; seen[kk] = 1; st.push([y, x]);
-      });
+// SHOWDOWN : 6 baraban (3-4-5-5-4-3), "ways" yutuq, kaskad (ko'paytma 2 baravar), oltin ramka -> wild, 🎁 scatter
+var SD_H = [3, 4, 5, 5, 4, 3], SD_C = 6, SD_SC = 8, SD_WILD = 9, SD_GF = [0, 0, 1, 1, 0, 0];
+var SD_SYM = [["SAKURA", "🌸", 22], ["DANGO", "🍡", 20], ["HANAFUDA", "🎴", 18], ["ELITA", "💠", 14], ["SUPER", "🌟", 11], ["MEGA", "💎", 8], ["ULTRA", "🔥", 5], ["EXTRA", "🔮", 2], ["QUTI", "🎁", 1.0], ["WILD", "🃏", 0]];
+var SD_BS = [["ELITA", "💠", 32, 20], ["SUPER", "🌟", 26, 26], ["MEGA", "💎", 20, 34], ["ULTRA", "🔥", 12, 24], ["EXTRA", "🔮", 6, 16], ["COLLECTOR", "⛩️", 2.5, 7]];
+var SD_B = [0.02, 0.025, 0.03, 0.05, 0.08, 0.14, 0.25, 0.6], SD_L = [1, 3, 8, 20];
+var SD_SCALE = 0.18, SD_MULCAP = 16, SD_MAXQ = 25, SD_MAXY = 500, SD_GFP = 0.12;
+function sdRnd(bm) { var T = bm ? SD_BS : SD_SYM, n = bm ? T.length : 9, tot = 0, i; for (i = 0; i < n; i++) tot += T[i][2]; var r = Math.random() * tot; for (i = 0; i < n; i++) { r -= T[i][2]; if (r < 0) return i; } return 0; }
+function sdCell(c, bm) { return { s: sdRnd(bm), gf: !bm && !!SD_GF[c] && Math.random() < SD_GFP }; }
+function sdOpen(c, bm) { return !bm || (c > 0 && c < SD_C - 1); } // bonusda 1- va oxirgi baraban yopiq
+function sdGrid(bm) { var g = [], c, r; for (c = 0; c < SD_C; c++) { g.push([]); for (r = 0; r < SD_H[c]; r++) g[c].push(sdOpen(c, bm) ? sdCell(c, bm) : { s: -1, gf: false }); } return g; }
+// yutuqlarni topadi. bm: bonus rejimi (belgilar 0..5, scatter/wild yo'q)
+function sdWins(g, bm) {
+  var nsym = bm ? SD_BS.length : 8, out = [], s, c, r;
+  for (s = 0; s < nsym; s++) {
+    var L = 0, ways = 1, cells = [];
+    for (c = 0; c < SD_C; c++) {
+      if (!sdOpen(c, bm)) continue;
+      var n = 0, cc = [];
+      for (r = 0; r < g[c].length; r++) { var v = g[c][r].s; if (v === s || (!bm && v === SD_WILD)) { n++; cc.push([c, r]); } }
+      if (!n) break; L++; ways *= n; cells = cells.concat(cc);
     }
-    if (cells.length >= K_MIN) out.push({ s: s, kataklar: cells });
+    if (L >= 3) out.push({ s: s, L: L, ways: ways, cells: cells });
   }
   return out;
 }
-function kBoxes(g) { var n = 0; g.forEach(function (r) { r.forEach(function (v) { if (v === 8) n++; }); }); return n; }
-// g ni o'zgartiradi : yo'qolganlar o'rniga tepadagilar tushadi; yangi = ustun bo'yicha yangi belgilar. Qaytaradi: tushish xaritasi
-function kApply(g, yoq, yangi) {
-  var fall = {}, c, r;
-  for (c = 0; c < K_C; c++) {
-    var qol = [], mas = [], below = 0;
-    for (r = K_R - 1; r >= 0; r--) { if (yoq[r * K_C + c]) below++; else { qol.unshift(g[r][c]); mas.unshift(below); } }
-    var nw = yangi[c], all = nw.concat(qol);
-    for (r = 0; r < K_R; r++) { g[r][c] = all[r]; if (r < nw.length) fall[r * K_C + c] = nw.length; else if (mas[r - nw.length]) fall[r * K_C + c] = mas[r - nw.length]; }
-  }
-  return fall;
-}
-function kStep(g, kl) { // demo : klasterlar bo'yicha yangi belgilarni tanlab g ni yangilamasdan "yangi" ro'yxatini tuzadi
-  var yoq = {}; kl.forEach(function (q) { q.kataklar.forEach(function (p) { yoq[p[0] * K_C + p[1]] = 1; }); });
-  var yangi = [], c, r;
-  for (c = 0; c < K_C; c++) { var n = 0; for (r = 0; r < K_R; r++) if (yoq[r * K_C + c]) n++; var a = []; while (a.length < n) a.push(kRnd()); yangi.push(a); }
-  return { yoq: yoq, yangi: yangi };
-}
-// demo rejimi : server bilan bir xil qoida
-function kDemo(bet) {
-  kBm = false; var g = kGrid(), bosh = g.map(function (x) { return x.slice(); }), qad = [], jami = 0, i;
-  for (i = 0; i < K_MAXQ; i++) {
-    var kl = kClusters(g, false); if (!kl.length) break;
-    var x = K_X[Math.min(i, K_X.length - 1)], y = 0;
-    kl.forEach(function (q) { y += bet * K_SYM[q.s][3] * kSize(q.kataklar.length) * K_KOEF * x; });
-    y = Math.round(y / 5) * 5;
-    var st = kStep(g, kl); kApply(g, st.yoq, st.yangi);
-    jami += y; qad.push({ klasterlar: kl, yutuq: y, x: x, yangi: st.yangi });
-    if (jami >= bet * K_MAXY) { jami = bet * K_MAXY; break; }
-  }
-  var res = { g: bosh, qadamlar: qad, tanga: jami, qutilar: kBoxes(g), bonus: null };
-  if (res.qutilar >= K_BOX) {
-    kBm = true; var sp = [], cnt = [0, 0, 0, 0, 0, 0], got = [], si, wl = [];
-    for (si = 0; si < 5; si++) {
-      var bg = kGrid(), b0 = bg.map(function (x2) { return x2.slice(); }), qd = [], k;
-      for (k = 0; k < K_MAXQ; k++) {
-        var kc = kClusters(bg, true); if (!kc.length) break;
-        kc.forEach(function (q) { cnt[q.s] += q.kataklar.length; });
-        var s2 = kStep(bg, kc); kApply(bg, s2.yoq, s2.yangi); qd.push({ klasterlar: kc, yangi: s2.yangi });
-        K_BS.forEach(function (b, j) { if (got.indexOf(j) < 0 && cnt[j] >= b[3]) got.push(j); });
-      }
-      sp.push({ g: b0, qadamlar: qd });
+function sdPay(w, bet, mul) { return bet * SD_B[w.s] * SD_L[Math.min(w.L, 6) - 3] * w.ways * mul * SD_SCALE; }
+// yo'qotish + tushirish. Qaytaradi {fall:{"c,r":masofa}} va g ni yangilaydi. wild bo'lib qoladigan: oltin ramkali yutuq katakchasi
+function sdApply(g, wins, bm, fills) {
+  var gone = {}, keep = {}, c, r;
+  wins.forEach(function (w) { w.cells.forEach(function (p) { var cell = g[p[0]][p[1]]; if (!bm && cell.gf && cell.s !== SD_WILD) keep[p[0] + "," + p[1]] = 1; else gone[p[0] + "," + p[1]] = 1; }); });
+  var fall = {}, fresh = {};
+  for (c = 0; c < SD_C; c++) {
+    if (!sdOpen(c, bm)) continue;
+    var col = [], below = 0, mas = [];
+    for (r = g[c].length - 1; r >= 0; r--) {
+      var k = c + "," + r;
+      if (gone[k]) { below++; continue; }
+      var cell = g[c][r]; if (keep[k]) cell = { s: SD_WILD, gf: false };
+      col.unshift(cell); mas.unshift(below);
     }
-    kBm = false;
-    got.forEach(function (j) { wl.push({ j: j, tanga: 0, demo: DEMO.filter(function (d) { return d.r === Math.min(j + 1, 5); })[0] || DEMO[0] }); });
-    res.bonus = { spinlar: sp, waifular: wl, targetlar: K_BS.map(function (b) { return b[3]; }), nomlar: K_BS.map(function (b) { return b[0]; }) };
+    var nn = g[c].length - col.length, nw = [];
+    if (fills) nw = fills[c].map(function (x) { return { s: x.s, gf: x.gf }; });
+    else for (r = 0; r < nn; r++) nw.push(sdCell(c, bm));
+    nn = nw.length;
+    var all = nw.concat(col), ms = mas;
+    for (r = 0; r < all.length; r++) {
+      g[c][r] = all[r];
+      if (r < nn) { fall[c + "," + r] = nn; fresh[c + "," + r] = 1; } else if (ms[r - nn]) fall[c + "," + r] = ms[r - nn];
+    }
   }
-  res.coins = coins - bet + res.tanga;
-  return res;
+  return { fall: fall, gone: gone, keep: keep };
 }
-function kDraw(g, opt) {
-  opt = opt || {}; var h = "", r, c, T = kTab();
-  for (r = 0; r < K_R; r++) for (c = 0; c < K_C; c++) {
-    var k = r * K_C + c, v = g[r][c], cl = "kc" + ((!kBm && v === 7) || (kBm && v >= 4) ? " kx" : "") + (!kBm && v === 8 ? " kbox" : "");
-    var d = opt.fall && opt.fall[k];
-    if (d) cl += " kfall"; if (opt.win && opt.win[k]) cl += " kwin"; if (opt.gone && opt.gone[k]) cl += " kgone";
-    h += '<div class="' + cl + '"' + (d ? ' style="--d:' + d + ';--w:' + (0.26 + Math.min(d, 6) * 0.06) + 's"' : "") + ">" + T[v][1] + "</div>";
+function sdScat(g) { var n = 0; g.forEach(function (col) { col.forEach(function (x) { if (x.s === SD_SC) n++; }); }); return n; }
+function sdClone(g) { return g.map(function (c) { return c.map(function (x) { return { s: x.s, gf: x.gf }; }); }); }
+// butun aylanish (bonussiz). qaytaradi steps
+function sdSpin(bet, bm, onStep) {
+  var g = sdGrid(bm), i, total = 0, steps = [];
+  for (i = 0; i < SD_MAXQ; i++) {
+    var ws = sdWins(g, bm); if (!ws.length) break;
+    var mul = Math.min(Math.pow(2, i), SD_MULCAP), y = 0;
+    if (!bm) ws.forEach(function (w) { y += sdPay(w, bet, mul); });
+    y = Math.round(y / 5) * 5; total += y;
+    steps.push({ wins: ws, mul: mul, y: y });
+    sdApply(g, ws, bm);
+    if (total >= bet * SD_MAXY) { total = bet * SD_MAXY; break; }
+  }
+  return { g: g, steps: steps, total: total, scat: bm ? 0 : sdScat(g) };
+}
+var K_ST = [50, 100, 250, 500, 1000];
+var kBet = 100, kBal = 10000, kBusy = false, kTurbo = false, kAuto = 0, kAutoRun = false, kStop = false, kInit = false, kBm = false;
+try { kTurbo = localStorage.getItem("kturbo") === "1"; kBet = +localStorage.getItem("kbet") || 100; } catch (e) {}
+if (K_ST.indexOf(kBet) < 0) kBet = 100;
+function kT(ms) { return kTurbo ? Math.round(ms * 0.45) : ms; }
+function kTab() { return kBm ? SD_BS : SD_SYM; }
+function kDraw(g, o) {
+  o = o || {}; var h = "", c, r, T = kTab();
+  for (c = 0; c < SD_C; c++) {
+    h += '<div class="kcol">';
+    for (r = 0; r < g[c].length; r++) {
+      var k = c + "," + r, x = g[c][r], cl = "kc";
+      if (!kBm && x.s === SD_SC) cl += " kbox"; if (x.s === SD_WILD) cl += " kwild"; if (x.gf) cl += " kgf";
+      var d = o.fall && o.fall[k];
+      if (d) cl += " kfall"; if (o.win && o.win[k]) cl += " kwin"; if (o.gone && o.gone[k]) cl += " kgone"; if (o.conv && o.conv[k]) cl += " kconv";
+      if (x.s < 0) { h += '<div class="kc klock">🔒</div>'; continue; }
+      h += '<div class="' + cl + '"' + (d ? ' style="--d:' + d + ';--w:' + (0.26 + Math.min(d, 6) * 0.06) + 's"' : "") + ">" + T[x.s][1] + "</div>";
+    }
+    h += "</div>";
   }
   $("kb").innerHTML = h;
 }
+function kWinSet(ws) { var o = {}; ws.forEach(function (w) { w.cells.forEach(function (p) { o[p[0] + "," + p[1]] = 1; }); }); return o; }
 function kBoxM(n) {
   var h = '<div class="km kbig"><span class="kpips">', i;
-  for (i = 0; i < K_BOX; i++) h += '<i class="kpip' + (i < n ? " on" : "") + '"></i>';
-  $("kmeters").className = ""; $("kmeters").innerHTML = h + "</span><b>🎁 BONUS QUTI " + Math.min(n, K_BOX) + "/" + K_BOX + "</b></div>";
+  for (i = 0; i < 3; i++) h += '<i class="kpip' + (i < n ? " on" : "") + '"></i>';
+  $("kmeters").className = ""; $("kmeters").innerHTML = h + "</span><b>🎁 BONUS QUTI " + Math.min(n, 3) + "/3</b></div>";
 }
-function kBonM(cnt, got, tg) {
+function kBonM(cnt, got) {
   var h = "";
-  K_BS.forEach(function (s, j) {
-    var t = tg[j], p = Math.min(cnt[j] / t, 1);
+  SD_BS.forEach(function (s, j) {
+    var t = s[3], p = Math.min(cnt[j] / t, 1);
     h += '<div class="km' + (got[j] ? " kgot" : "") + '"><div class="kfill" style="height:' + Math.round(p * 100) + '%"></div><span class="kic">' + s[1] + "</span><b>" + Math.min(cnt[j], t) + "/" + t + "</b></div>";
   });
   $("kmeters").className = "b"; $("kmeters").innerHTML = h;
 }
-function kMul(x) { $("kmul").innerHTML = x ? "KASKAD ×" + x : ""; $("kmul").style.visibility = x ? "visible" : "hidden"; }
+function kMul(x) { $("kmul").textContent = x ? "KASKAD ×" + x : ""; $("kmul").style.visibility = x ? "visible" : "hidden"; }
 function kInfo() {
   var b = $("kst").children, i;
   for (i = 0; i < b.length; i++) b[i].classList.toggle("on", +b[i].dataset.v === kBet);
@@ -1694,124 +1704,180 @@ function kInfo() {
   var sp = $("kspin");
   sp.textContent = kAutoRun ? "⏹ TO'XTATISH (" + kAuto + ")" : "🧩 AYLANTIRISH • 🪙 " + kBet;
   sp.disabled = kBusy && !kAutoRun;
-  $("kcoin").textContent = coins;
+  $("kcoin").textContent = onlayn() ? coins : kBal; $("kdm").textContent = onlayn() ? "" : "DEMO ";
 }
 function kInit0() {
   if (kInit) { kInfo(); return; }
   kInit = true;
   K_ST.forEach(function (v) { var b = document.createElement("button"); b.className = "chip"; b.dataset.v = v; b.textContent = v; $("kst").appendChild(b); });
-  kBm = false; var g = kGrid(), tries = 0; while (kClusters(g, false).length && tries++ < 60) g = kGrid();
-  kDraw(g); kBoxM(kBoxes(g)); kMul(0); kInfo();
+  kBm = false; var g = sdGrid(false), t = 0; while (sdWins(g, false).length && t++ < 60) g = sdGrid(false);
+  kDraw(g); kBoxM(sdScat(g)); kMul(0); kInfo();
 }
 function kJad() {
-  var h = "<h3>🧩 KASKAD</h3><b>ODDIY AYLANISH (TANGA)</b><br>" +
-    "Maydon : 8 ustun × 10 qator. " + K_MIN + " yoki undan ko'p bir xil belgi yonma-yon (tepa, past, chap, o'ng) tursa yutuq bo'ladi.<br>" +
-    "Yutgan belgilar yo'qoladi, tepadagilari pastga tushadi, bo'sh joyni yangilari to'ldiradi. Yangi yutuq chiqsa kaskad davom etadi.<br><br>" +
-    "<b>KASKAD KO'PAYTMASI</b><br>1-kaskad ×1 • 2-kaskad ×2 • 3-kaskad ×3 • 4 va undan keyin ×5<br><br>" +
-    "<b>TUTASH KATTALIGI</b><br>5-6 ta ×1 • 7-9 ta ×2.5 • 10-14 ta ×6 • 15+ ta ×15<br><br><b>BELGILAR (5 TA TUTASH, ×1 KASKAD)</b><br>";
-  K_SYM.slice(0, 8).reverse().forEach(function (s, i) {
-    var k = 7 - i;
-    h += s[1] + " " + s[0] + (k === 7 ? " (ENG QIMMAT)" : "") + " : 🪙 " + Math.round(kBet * s[3] * K_KOEF / 5) * 5 + "<br>";
+  var h = "<h3>⚔️ SHOWDOWN" + (onlayn() ? "" : " (DEMO)") + "</h3><b>TANGA UCHUN ODDIY AYLANISH</b><br>" +
+    "6 baraban (3-4-5-5-4-3 belgi). Bir xil belgi <b>chapdan o'ngga ketma-ket 3 ta baraban</b> bo'ylab tursa yutuq. Har barabandagi shu belgilar soni ko'paytiriladi (yo'llar).<br>" +
+    "Yutgan belgilar yo'qoladi, yangilari tushadi (<b>kaskad</b>). Ko'paytma har kaskadda 2 baravar oshadi : ×1, ×2, ×4, ×8, ×16.<br><br>" +
+    "<b>🃏 WILD</b> : 3- va 4-barabanda belgi <b>oltin ramka</b> bilan tushishi mumkin. Shu belgi yutuqda qatnashsa, keyingi kaskadda WILD bo'lib qoladi va istalgan belgi o'rnini bosadi.<br><br>" +
+    "<b>YUTUQ (1 YO'L, ×1 KASKAD)</b><br>";
+  var sc = SD_SCALE;
+  SD_SYM.slice(0, 8).reverse().forEach(function (s, i) {
+    var k = 7 - i, a = [0, 1, 2, 3].map(function (q) { return Math.round(kBet * SD_B[k] * SD_L[q] * sc / 5) * 5 || "<5"; });
+    h += s[1] + " " + s[0] + " : 3 TA " + a[0] + " • 4 TA " + a[1] + " • 5 TA " + a[2] + " • 6 TA " + a[3] + "<br>";
   });
-  h += "<br>Narxlar tanlangan stavkaga (🪙 " + kBet + ") qarab. Bir aylanishda eng ko'pi bilan stavkaning ×" + K_MAXY + " qismi yutiladi.<br><br>" +
-    "<b>🎁 BONUS O'YIN</b><br>Maydonga 🎁 bonus qutilari tushadi, ular yo'qolmaydi. <b>5 ta</b> quti bo'lsa bonus o'yin boshlanadi.<br>" +
-    "Bonusda <b>5 ta tekin aylanish</b>, maydonda faqat waifu belgilari, tanga yutilmaydi. Tutashda yo'qolgan belgilar yig'iladi. Belgi hisoblagichi to'lsa, <b>shu belgining waifusi</b> yutiladi (har biri 1 martadan):<br>";
-  var tg = window.__ktg || K_BS.map(function (b) { return b[3]; });
-  K_BS.forEach(function (s, j) { h += s[1] + " " + s[0] + " : " + tg[j] + " TA YIG'ILSA<br>"; });
-  h += "EXTRA va COLLECTOR juda kam tushadi, COLLECTOR eng kam.";
+  h += "(🪙 " + kBet + " stavka uchun. Yo'llar soni va kaskad ko'paytmasi bilan ko'payadi. Bir aylanishda eng ko'pi ×" + SD_MAXY + ".)<br><br>" +
+    "<b>🎁 BONUS O'YIN</b><br>Istalgan joyga <b>3 ta 🎁</b> tushsa bonus boshlanadi : <b>5 tekin aylanish</b> (har qo'shimcha 🎁 +1 aylanish, 10 gacha). Bonusda <b>1- va oxirgi baraban yopiq</b>, faqat o'rtadagi 4 tasi aylanadi. Maydonda faqat waifu belgilari, tanga yutilmaydi.<br>" +
+    "Belgi yutuqda qatnashsa, yo'qolgan katakchalari hisoblagichga yig'iladi. Hisoblagich to'lsa <b>shu belgining waifusi</b> yutiladi va hisoblagich <b>qaytadan yig'ila boshlaydi</b> (bir bonusda bir necha marta to'lishi mumkin):<br>";
+  SD_BS.forEach(function (s) { h += s[1] + " " + s[0] + " : " + s[3] + " TA YIG'ILSA<br>"; });
+  h += "EXTRA va COLLECTOR juda kam, COLLECTOR eng kam tushadi.<br>🎁 tushganda qolgan barabanlar juda tez aylanadi."; if (!onlayn()) h += "<br><br><i>Bu demo : tanga o'yinchoq, haqiqiy hisobga tegmaydi.</i>"; return h;
   return h;
+}
+async function kSpinBoard(g, bm, onWin, afterStep, plan) {
+  // bitta aylanish kaskadlari. onWin(ws, mul, i) -> yutuq tanga
+  var i, total = 0;
+  for (i = 0; i < SD_MAXQ; i++) {
+    var st = plan ? plan[i] : null;
+    if (plan && !st) break;
+    var ws = st ? st.wins : sdWins(g, bm); if (!ws.length) break;
+    var mul = Math.min(Math.pow(2, i), SD_MULCAP), win = kWinSet(ws);
+    var y = onWin(ws, mul, i, win, st); total += y;
+    await wait(kT(640));
+    var ap = sdApply(g, ws, bm, st ? st.yangi : null), conv = {}, k;
+    for (k in ap.keep) conv[k] = 1;
+    // eski holatni ko'rsatish uchun: gone animatsiyasi sdApply dan oldin chizilgan bo'lishi kerak, shuning uchun qayta chizamiz
+    kDraw(g, { fall: ap.fall }); SND.p("stop");
+    await wait(kT(520));
+    if (afterStep) await afterStep();
+    if (!bm && total >= kBet * SD_MAXY) break;
+  }
+  return total;
+}
+
+// 5x3 slotidagi kabi : har baraban uzun lenta, tepadan pastga aylanib sekin to'xtaydi. 🎁 tushsa qolgan barabanlar juda tez va uzoq aylanadi.
+// Natija oldindan belgilangan, bu faqat effekt.
+function kSpinIn(g, bm) {
+  var T = kTab(), c, r, j, nsym = bm ? SD_BS.length : 8, tz = kTurbo ? 0.45 : 1, N0 = 16;
+  var rand = []; for (c = 0; c < SD_C; c++) { rand.push([]); for (r = 0; r < g[c].length; r++) rand[c].push(g[c][r].s < 0 ? { s: -1 } : { s: Math.floor(Math.random() * nsym), gf: false }); }
+  kDraw(rand);
+  var cols = $("kb").children, base = 0.7 * tz, step = 0.26 * (kTurbo ? 0.4 : 1), az = kTurbo ? 0.65 : 1;
+  var sc = 0, extra = 0, maxT = 0, prevT = 0, tensT = -1, any = false;
+  for (c = 0; c < SD_C; c++) {
+    var col = cols[c], rows = g[c].length;
+    if (g[c][0].s < 0) continue; // yopiq baraban
+    var first = col.children[0], cell = first.getBoundingClientRect().width, pitch = cell + 3, colH = col.getBoundingClientRect().height;
+    var ant = !bm && sc >= 1, N = N0 + (ant ? 150 : 0), h = "";
+    for (r = 0; r < rows; r++) { var x = g[c][r]; h += '<div class="kc' + (!bm && x.s === SD_SC ? " kbox" : "") + (x.gf ? " kgf" : "") + '" style="margin-bottom:3px">' + T[x.s][1] + "</div>"; }
+    for (j = 0; j < N; j++) h += '<div class="kc kspin" style="margin-bottom:3px">' + T[Math.floor(Math.random() * nsym)][1] + "</div>";
+    col.style.height = colH + "px"; col.style.overflow = "hidden"; col.style.justifyContent = "flex-start";
+    col.innerHTML = '<div class="kstrip">' + h + "</div>";
+    var st = col.firstChild;
+    st.style.transition = "none"; st.style.transform = "translateY(-" + (N * pitch) + "px)"; void st.offsetHeight;
+    if (ant) extra += 0.9 * az;
+    var dur = base + c * step + extra; any = true;
+    if (ant) {
+      (function (cc, pt) { setTimeout(function () { cc.classList.add("khot"); }, pt * 1000); })(col, prevT);
+      if (tensT < 0) tensT = prevT;
+    }
+    st.style.transition = "transform " + dur + "s " + (ant ? "cubic-bezier(.06,.55,.1,1)" : "cubic-bezier(.12,.8,.18,1)");
+    st.style.transform = "translateY(0)";
+    var sBor = sc, ss = [];
+    if (!bm) for (r = 0; r < rows; r++) if (g[c][r].s === SD_SC) { sc++; ss.push(r); }
+    (function (cc, stt, sbor, sl, d) {
+      setTimeout(function () {
+        cc.classList.remove("khot"); buzz(); SND.p("stop");
+        sl.forEach(function (k, i) { var e = stt.children[k]; if (e) e.classList.add("kpop"); SND.p("scat", sbor + i); });
+      }, d * 1000);
+    })(col, st, sBor, ss, dur);
+    prevT = dur; if (dur > maxT) maxT = dur;
+  }
+  if (tensT >= 0) setTimeout(function () { SND.p("tens", Math.max(maxT - tensT, 0.8)); }, tensT * 1000);
+  return wait(any ? maxT * 1000 + 350 : 100).then(function () { kDraw(g); });
 }
 async function kPlay() {
   if (kBusy) return;
-  if (coins < kBet) { toast("TANGA YETMAYDI : KERAK 🪙 " + kBet); return; }
+  var online = onlayn();
+  if ((online ? coins : kBal) < kBet) { toast(online ? "TANGA YETMAYDI : KERAK 🪙 " + kBet : "DEMO TANGA YETMAYDI"); return; }
   kBusy = true; kInfo();
-  var bet = kBet, msg = $("kmsg"), res, ok = false;
+  var bet = kBet, msg = $("kmsg"), ok = false, res = null, plan = null;
   msg.textContent = "🧩 AYLANMOQDA..."; $("kwin").textContent = "0"; $("kbw").textContent = ""; SND.p("spin");
   try {
-    if (onlayn()) {
-      var rr; try { rr = await api("/api/kaskad/play", { method: "POST", body: JSON.stringify({ stavka: bet }) }); } catch (e) { rr = null; }
+    if (online) {
+      var rr; try { rr = await api("/api/showdown/play", { method: "POST", body: JSON.stringify({ stavka: bet }) }); } catch (e) { rr = null; }
       if (!rr || !rr.ok) {
         var er = rr && rr.data && rr.data.error;
         toast(er === "limit" ? "BUGUNGI LIMIT TUGADI" : er === "tanga_yetmaydi" ? "TANGA YETMAYDI" : er === "yopiq" ? "O'YIN VAQTINCHA YOPIQ" : "XATO, QAYTA URINING");
         msg.textContent = "OMAD SINANG !"; kAuto = 0; return;
       }
-      res = rr.data;
-    } else res = kDemo(bet);
-    if (res.bonus) window.__ktg = res.bonus.targetlar;
-    coins -= bet; stats();
-    kBm = false;
-    var g = res.g.map(function (x) { return x.slice(); }), fall0 = {}, k;
-    for (k = 0; k < K_R * K_C; k++) fall0[k] = K_R + (k % K_C) % 3;
-    kDraw(g, { fall: fall0 }); kBoxM(kBoxes(g)); await wait(kT(520));
-    var run = 0, i, lastBox = kBoxes(g);
-    for (i = 0; i < res.qadamlar.length; i++) {
-      var st = res.qadamlar[i], win = {}, n = 0, ex = false;
-      st.klasterlar.forEach(function (q) { if (q.s === 7) ex = true; q.kataklar.forEach(function (p) { win[p[0] * K_C + p[1]] = 1; n++; }); });
-      kDraw(g, { win: win }); SND.p("coin", i); if (ex) SND.p("scat", 3); kMul(st.x);
-      msg.innerHTML = (ex ? "🔮 EXTRA ! " : "✨ ") + n + " TA TUTASH";
-      await wait(kT(560));
-      kDraw(g, { win: win, gone: win }); SND.p("tik"); await wait(kT(280));
-      var fall = kApply(g, win, st.yangi);
-      run += st.yutuq; $("kwin").textContent = run;
-      kDraw(g, { fall: fall }); SND.p("stop");
-      var nb = kBoxes(g); if (nb > lastBox) { SND.p("scat", Math.min(nb, 5)); lastBox = nb; } kBoxM(nb);
-      await wait(kT(460));
-    }
+      res = rr.data; plan = res.qadamlar; coins -= bet; stats();
+      if (res.bonus) res.bonus.targetlar.forEach(function (t, j) { SD_BS[j][3] = t; });
+    } else kBal -= bet;
+    kInfo();
+    kBm = false; var g = online ? res.g.map(function (col) { return col.map(function (x) { return { s: x.s, gf: x.gf }; }); }) : sdGrid(false), run = 0, last = 0, k;
+    var f0 = {}; for (var c = 0; c < SD_C; c++) for (var r = 0; r < g[c].length; r++) f0[c + "," + r] = 5 + c % 3;
+    last = 0; await kSpinIn(g, false); kBoxM(sdScat(g)); last = sdScat(g);
+    await kSpinBoard(g, false, function (ws, mul, i, win, st) {
+      var y = 0, best = ws[0]; ws.forEach(function (w) { y += sdPay(w, bet, mul); if (w.ways * SD_B[w.s] > best.ways * SD_B[best.s]) best = w; });
+      if (st) { y = st.y; mul = st.mul; run += y; } else {
+      y = Math.round(y / 5) * 5; run += y; if (run > bet * SD_MAXY) { y -= run - bet * SD_MAXY; run = bet * SD_MAXY; } }
+      kDraw(g, { win: win }); SND.p("coin", i); if (ws.some(function (w) { return w.s === 7; })) SND.p("scat", 3); kMul(mul);
+      msg.innerHTML = "✨ " + SD_SYM[best.s][1] + " " + best.L + " BARABAN • " + best.ways + " YO'L • +" + y;
+      $("kwin").textContent = run;
+      setTimeout(function () { kDraw(g, { win: win, gone: win }); SND.p("tik"); }, kT(400));
+      return y;
+    }, null, plan);
     kMul(0);
-    var m = res.tanga - (res.bonus ? res.bonus.waifular.reduce(function (a, w) { return a + (w.tanga || 0); }, 0) : 0);
-    $("kwin").textContent = m;
-    if (m > 0) {
-      msg.textContent = (m >= bet * 10 ? "🔥 KATTA YUTUQ : +" : "🪙 YUTUQ : +") + m + " (" + res.qadamlar.length + " KASKAD)";
-      celebrate(m >= bet * 20 ? "big" : m >= bet * 5 ? "mid" : "small");
-    } else if (!res.bonus) { msg.textContent = "😔 BU SAFAR YUTUQ YO'Q"; SND.p("lose"); }
-    if (res.bonus) { await wait(kT(1100)); await kBonus(res); kDraw(g); kBoxM(0); }
-    coins = res.coins; stats();
+    // sdApply keyingi chizishni o'zi qiladi; scatter hisobi
+    var sc = sdScat(g); kBoxM(sc); if (sc > last) SND.p("scat", Math.min(sc, 5));
+    if (!online) kBal += run;
+    $("kwin").textContent = run;
+    if (run > 0) {
+      msg.textContent = (run >= bet * 10 ? "🔥 KATTA YUTUQ : +" : "🪙 YUTUQ : +") + run;
+      celebrate(run >= bet * 20 ? "big" : run >= bet * 5 ? "mid" : "small");
+    } else if (sc < 3) { msg.textContent = "😔 BU SAFAR YUTUQ YO'Q"; SND.p("lose"); }
+    if (sc >= 3) { await wait(kT(1100)); await kBonus(online ? res.bonus.n : Math.min(5 + (sc - 3), 10), online ? res.bonus : null); kBm = false; var g2 = sdGrid(false); kDraw(g2); kBoxM(0); }
+    if (online) { coins = res.coins; stats(); }
     ok = true;
-  } catch (e) {
-    msg.textContent = "XATO, QAYTA URINING"; kAuto = 0; kBm = false;
-    if (onlayn()) loadMe();
-  } finally { kBusy = false; kBm = false; kInfo(); }
+  } catch (e) { msg.textContent = "XATO, QAYTA URINING"; kAuto = 0; kBm = false; if (online) loadMe(); }
+  finally { kBusy = false; kBm = false; kInfo(); }
   return ok;
 }
-async function kBonus(res) {
-  var b = res.bonus, tg = b.targetlar, cnt = [0, 0, 0, 0, 0, 0], got = [0, 0, 0, 0, 0, 0], items = [], msg = $("kmsg"), bw = $("kbw"), si, fl = {};
-  b.waifular.forEach(function (w) { fl[w.j] = w; });
-  kBm = true; kBonM(cnt, got, tg); bw.textContent = "";
-  msg.innerHTML = "🎁 BONUS O'YIN !<br>5 TEKIN AYLANISH • FAQAT WAIFU BELGILARI"; SND.p("big"); celebrate("mid", true);
+async function kBonus(n, bon) {
+  var cnt = [0, 0, 0, 0, 0, 0], got = [0, 0, 0, 0, 0, 0], items = [], coinsWon = 0, msg = $("kmsg"), bw = $("kbw"), si;
+  kBm = true; kBonM(cnt, got); bw.textContent = ""; kMul(0);
+  msg.innerHTML = "🎁 BONUS O'YIN !<br>" + n + " TEKIN AYLANISH • FAQAT WAIFU BELGILARI"; SND.p("big"); celebrate("mid", true);
   await wait(kT(1900));
-  for (si = 0; si < b.spinlar.length; si++) {
-    var sp = b.spinlar[si], g = sp.g.map(function (x) { return x.slice(); }), f0 = {}, k;
-    for (k = 0; k < K_R * K_C; k++) f0[k] = K_R + (k % K_C) % 3;
-    kDraw(g, { fall: f0 }); kMul(0); msg.textContent = "🎁 BONUS AYLANISH " + (si + 1) + "/" + b.spinlar.length; SND.p("spin"); await wait(kT(600));
-    for (var qi = 0; qi < sp.qadamlar.length; qi++) {
-      var st = sp.qadamlar[qi], win = {}, n = 0;
-      st.klasterlar.forEach(function (q) { cnt[q.s] += q.kataklar.length; q.kataklar.forEach(function (p) { win[p[0] * K_C + p[1]] = 1; n++; }); });
-      kDraw(g, { win: win }); SND.p("coin", qi); kBonM(cnt, got, tg);
-      msg.innerHTML = (Object.keys(win).some(function (x) { return g[Math.floor(x / K_C)][x % K_C] >= 4; }) ? "👑 " : "✨ ") + n + " TA TUTASH";
-      await wait(kT(560));
-      kDraw(g, { win: win, gone: win }); SND.p("tik"); await wait(kT(280));
-      var fall = kApply(g, win, st.yangi); kDraw(g, { fall: fall }); SND.p("stop"); await wait(kT(440));
-      for (var j = 0; j < K_BS.length; j++) if (!got[j] && cnt[j] >= tg[j] && fl[j]) {
-        got[j] = 1; kBonM(cnt, got, tg); SND.p("big");
-        var w = fl[j], it = w.demo || (w.natija ? toItem(w.natija) : null);
-        if (it) items.push({ nom: K_BS[j][0], it: it, j: j });
-        bw.innerHTML = "🎉 " + K_BS[j][1] + " " + K_BS[j][0] + " WAIFU" + (it ? " • " + it.name : " : 🪙 +" + w.tanga);
-        msg.textContent = "🎉 " + K_BS[j][0] + " WAIFU YUTDINGIZ !"; celebrate(j >= 3 ? "big" : "mid", true); await wait(kT(1300));
-      }
+  async function tekshir() { // hisoblagich to'lsa waifu beriladi va hisoblagich qaytadan yig'ila boshlaydi
+    for (var j = 0; j < SD_BS.length; j++) while (cnt[j] >= SD_BS[j][3]) {
+      cnt[j] -= SD_BS[j][3]; got[j]++; kBonM(cnt, got); SND.p("big");
+      var it, tn = 0;
+      if (bon) { var e = null, q; for (q = 0; q < bon.waifular.length; q++) if (bon.waifular[q].j === j && !bon.waifular[q].used) { e = bon.waifular[q]; e.used = 1; break; } it = e && e.natija ? toItem(e.natija) : null; tn = e ? e.tanga : 0; }
+      else it = DEMO.filter(function (d) { return d.r === Math.min(j + 1, 5); })[0] || DEMO[0];
+      if (it) items.push({ nom: SD_BS[j][0], it: it, j: j }); else coinsWon += tn;
+      bw.innerHTML = "🎉 " + SD_BS[j][1] + " " + SD_BS[j][0] + (it ? " WAIFU" + (got[j] > 1 ? " ×" + got[j] : "") + " • " + it.name : " : 🪙 +" + tn);
+      msg.textContent = "🎉 " + SD_BS[j][0] + " WAIFU YUTDINGIZ !"; celebrate(j >= 3 ? "big" : "small", true); await wait(kT(j >= 3 ? 1300 : 750));
     }
-    await wait(kT(350));
+  }
+  for (si = 1; si <= n; si++) {
+    var g = bon ? bon.spinlar[si - 1].g.map(function (col) { return col.map(function (x) { return { s: x.s, gf: false }; }); }) : sdGrid(true), bplan = bon ? bon.spinlar[si - 1].qadamlar : null;
+    msg.textContent = "🎁 BONUS AYLANISH " + si + "/" + n; SND.p("spin"); await kSpinIn(g, true);
+    await kSpinBoard(g, true, function (ws, mul, i, win) {
+      var cells = 0; ws.forEach(function (w) { cnt[w.s] += w.cells.length; cells += w.cells.length; });
+      kDraw(g, { win: win }); SND.p("coin", i); kBonM(cnt, got); kMul(mul);
+      msg.innerHTML = (ws.some(function (w) { return w.s >= 4; }) ? "👑 " : "✨ ") + cells + " TA KATAKCHA YIG'ILDI";
+      setTimeout(function () { kDraw(g, { win: win, gone: win }); SND.p("tik"); }, kT(400));
+      return 0;
+    }, tekshir, bplan);
+    kMul(0); await wait(kT(300));
   }
   kBm = false;
   if (items.length) {
-    msg.textContent = "🏆 BONUS TUGADI : " + items.length + " TA WAIFU YUTDINGIZ !"; bw.textContent = items.map(function (x) { return K_BS[x.j][1] + " " + x.it.name; }).join(" • ");
+    var sm = {}; items.forEach(function (x) { sm[x.j] = (sm[x.j] || 0) + 1; });
+    var line = Object.keys(sm).map(function (j) { return SD_BS[j][1] + " " + SD_BS[j][0] + " ×" + sm[j]; }).join(" • ");
+    msg.textContent = "🏆 BONUS TUGADI : " + items.length + " TA WAIFU YUTDINGIZ !"; bw.textContent = line;
     var best = items.reduce(function (a, c) { return c.j > a.j ? c : a; });
     celebrate("big"); setTimeout(function () { openModal(best.it, false, "🎉 BONUS : " + best.nom + " WAIFU !"); }, 600);
-    if (items.length > 1) toast("+" + items.length + " TA WAIFU KOLLEKSIYAGA QO'SHILDI");
-    if (onlayn()) loadCollection();
-  } else {
-    var tn = b.waifular.reduce(function (a, w) { return a + (w.tanga || 0); }, 0);
-    msg.textContent = tn ? "🎁 BONUS TUGADI : 🪙 +" + tn + " TANGA" : "🎁 BONUS TUGADI. WAIFU TUSHMADI";
-  }
+    if (items.length > 1) toast("+" + items.length + " TA WAIFU" + (bon ? "" : " (DEMO)"));
+  if (bon) loadCollection();
+  } else msg.textContent = coinsWon ? "🎁 BONUS TUGADI : 🪙 +" + coinsWon + " TANGA" : "🎁 BONUS TUGADI. WAIFU TUSHMADI";
   await wait(kT(1200));
 }
 async function kAutoStart(n) {
