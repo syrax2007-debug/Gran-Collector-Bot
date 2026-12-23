@@ -1024,7 +1024,10 @@ async function toggleHeart(it) {
   var on = !it.heart;
   if (onlayn()) {
     var r = await api("/api/heart", { method: "POST", body: JSON.stringify({ id: it.id, on: on }) });
+    if (r.status === 409) { toast("♥ LIMIT: " + ((r.data && r.data.limit) || 9) + " TA. BIRINI OLIB TASHLANG"); return; }
     if (!r.ok) { toast("XATO, QAYTA URINING"); return; }
+  } else if (on && items.filter(function (x) { return x.heart; }).length >= 9) {
+    toast("♥ LIMIT: 9 TA. BIRINI OLIB TASHLANG"); return;
   }
   it.heart = on;
   render(); buzz();
