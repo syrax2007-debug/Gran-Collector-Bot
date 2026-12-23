@@ -1,10 +1,12 @@
 import os
+import asyncio
 import logging
 import hmac
 import json
 import time
 import random
 import hashlib
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl
 from aiohttp import web, ClientSession
@@ -159,32 +161,96 @@ async def kolleksiya_api(request):
     return web.json_response(royxat)
 
 
+# ---- Rasm keshi: Telegram'dan bir marta yuklanadi, keyin tayyori beriladi ----
+RASM_DISK = os.path.join(os.environ.get("TMPDIR", "/tmp"), "grab_rasm")
+RASM_XOTIRA_MAX = 40 * 1024 * 1024      # 40 MB operativ xotirada
+RASM_DISK_MAX = 400 * 1024 * 1024       # 400 MB diskda
+_rasm_xotira = OrderedDict()
+_rasm_hajm = 0
+_rasm_diskhajm = None
+_rasm_qulf = {}
+
+
+def _rasm_diskdan(kalit):
+    try:
+        with open(os.path.join(RASM_DISK, kalit), "rb") as fl:
+            return fl.read()
+    except Exception:
+        return None
+
+
+def _rasm_diskka(kalit, baytlar):
+    global _rasm_diskhajm
+    try:
+        os.makedirs(RASM_DISK, exist_ok=True)
+        if _rasm_diskhajm is None:
+            _rasm_diskhajm = sum(
+                os.path.getsize(os.path.join(RASM_DISK, x)) for x in os.listdir(RASM_DISK)
+            )
+        if _rasm_diskhajm + len(baytlar) > RASM_DISK_MAX:
+            return
+        yol = os.path.join(RASM_DISK, kalit)
+        with open(yol + ".tmp", "wb") as fl:
+            fl.write(baytlar)
+        os.replace(yol + ".tmp", yol)
+        _rasm_diskhajm += len(baytlar)
+    except Exception:
+        pass
+
+
+def _rasm_xotiraga(kalit, baytlar):
+    global _rasm_hajm
+    if kalit in _rasm_xotira:
+        return
+    _rasm_xotira[kalit] = baytlar
+    _rasm_hajm += len(baytlar)
+    while _rasm_hajm > RASM_XOTIRA_MAX and _rasm_xotira:
+        _, eski = _rasm_xotira.popitem(last=False)
+        _rasm_hajm -= len(eski)
+
+
 async def rasm(request):
     try:
         oid = ObjectId(request.match_info["pid"])
     except Exception:
         raise web.HTTPNotFound()
-    p = await request.app["baza"]["characters"].find_one({"_id": oid})
-    if not p:
+    p = await request.app["baza"]["characters"].find_one({"_id": oid}, {"file_id": 1})
+    if not p or not p.get("file_id"):
         raise web.HTTPNotFound()
-    sess = request.app["sess"]
-    async with sess.get(
-        f"https://api.telegram.org/bot{BOT_TOKEN}/getFile",
-        params={"file_id": p["file_id"]},
-    ) as r:
-        data = await r.json()
-    if not data.get("ok"):
-        raise web.HTTPNotFound()
-    yol = data["result"]["file_path"]
-    async with sess.get(
-        f"https://api.telegram.org/file/bot{BOT_TOKEN}/{yol}"
-    ) as r:
-        baytlar = await r.read()
-    return web.Response(
-        body=baytlar,
-        content_type="image/jpeg",
-        headers={"Cache-Control": "public, max-age=86400"},
-    )
+    kalit = hashlib.md5(p["file_id"].encode()).hexdigest()
+    sarlavha = {"Cache-Control": "public, max-age=604800", "ETag": '"' + kalit + '"'}
+    # Brauzerda bor rasm: 304, hech narsa yuborilmaydi
+    if request.headers.get("If-None-Match") == sarlavha["ETag"]:
+        return web.Response(status=304, headers=sarlavha)
+    baytlar = _rasm_xotira.get(kalit)
+    if baytlar is not None:
+        _rasm_xotira.move_to_end(kalit)
+    else:
+        qulf = _rasm_qulf.setdefault(kalit, asyncio.Lock())
+        try:
+            async with qulf:
+                baytlar = _rasm_xotira.get(kalit)
+                if baytlar is None:
+                    baytlar = _rasm_diskdan(kalit)
+                if baytlar is None:
+                    sess = request.app["sess"]
+                    async with sess.get(
+                        f"https://api.telegram.org/bot{BOT_TOKEN}/getFile",
+                        params={"file_id": p["file_id"]},
+                    ) as r:
+                        data = await r.json()
+                    if not data.get("ok"):
+                        raise web.HTTPNotFound()
+                    yol = data["result"]["file_path"]
+                    async with sess.get(
+                        f"https://api.telegram.org/file/bot{BOT_TOKEN}/{yol}"
+                    ) as r:
+                        baytlar = await r.read()
+                    _rasm_diskka(kalit, baytlar)
+                _rasm_xotiraga(kalit, baytlar)
+        finally:
+            _rasm_qulf.pop(kalit, None)
+    return web.Response(body=baytlar, content_type="image/jpeg", headers=sarlavha)
 
 
 async def me_api(request):
