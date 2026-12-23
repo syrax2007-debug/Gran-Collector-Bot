@@ -20,6 +20,7 @@ import bozor
 import bildirish
 import slot5
 import showdown
+import sevimli
 import karta6
 import sozlama as S
 
@@ -323,9 +324,17 @@ async def yurak_api(request):
     await foydalanuvchi_ol(baza, f)
     if not await baza["collection"].find_one({"user_id": f["id"], "char_id": oid}):
         raise web.HTTPForbidden(text="Bu waifu sizda yo'q")
-    amal = "$addToSet" if data.get("on") else "$pull"
+    on = bool(data.get("on"))
+    if on:
+        await S.yangila(baza)
+        limit = S.ol("sevimli_limit")
+        u = await baza["users"].find_one({"_id": f["id"]}, {"yuraklar": 1}) or {}
+        yur = u.get("yuraklar") or []
+        if oid not in yur and len(yur) >= limit:
+            return web.json_response({"ok": False, "limit": limit}, status=409)
+    amal = "$addToSet" if on else "$pull"
     await baza["users"].update_one({"_id": f["id"]}, {amal: {"yuraklar": oid}})
-    return web.json_response({"ok": True, "on": bool(data.get("on"))})
+    return web.json_response({"ok": True, "on": on})
 
 
 async def sevimli_api(request):
@@ -903,6 +912,7 @@ async def ishga_tushish(app):
     app["mijoz"] = AsyncMongoClient(MONGO_URI)
     app["baza"] = app["mijoz"]["waifu"]
     app["sess"] = ClientSession()
+    await sevimli.hammasini_kes(app["baza"])
 
 
 async def tozalash(app):

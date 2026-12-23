@@ -162,9 +162,16 @@ async def kolleksiya_malumot(baza, user_id, maks=700):
     yur = set(u.get("yuraklar") or [])
     tanlangan = [p for p in royxat if p["_id"] in yur]
     if tanlangan:
+        yurakli = len(tanlangan)
+        try:
+            import sozlama as _S
+            _k = _S.ol("sevimli_bot")
+        except Exception:
+            _k = 5
+        if len(tanlangan) > _k:
+            tanlangan = random.sample(tanlangan, _k)
         royxat = tanlangan
         sanash = {p["_id"]: sanash[p["_id"]] for p in royxat}
-        yurakli = len(royxat)
     guruhlar = await guruhlar_tuz(baza, sanash, royxat)
     return {
         # Bazadan o'chirilgan waifular sanalmaydi (ro'yxat bilan mos bo'lsin)
@@ -175,12 +182,23 @@ async def kolleksiya_malumot(baza, user_id, maks=700):
     }
 
 
+def _sevimli_qator(yurakli):
+    try:
+        import sozlama as _S
+        k = _S.ol("sevimli_bot")
+    except Exception:
+        k = 5
+    if yurakli > k:
+        return f"♥ Sevimlilar : {yurakli} ta (tasodifiy {k} tasi ko'rsatildi, hammasi: inline 🔎)\n"
+    return f"♥ Sevimlilar : {yurakli} ta (qolganlari: inline 🔎)\n"
+
+
 def kolleksiya_izohi(ism, jami, qismlar, sahifa, yurakli=0):
     # Rasm izohi: sarlavha + sahifa matni + sahifa raqami
     matn = (
         "✨━ ━━━━━━━━ ━✨\n"
         f"🫧 {html.escape(str(ism)[:30])} kolleksiyasi |🧧 Jami : {jami} ta Waifu!\n"
-        + (f"♥ Sevimlilar : {yurakli} ta (qolganlari: inline 🔎)\n" if yurakli else "")
+        + (_sevimli_qator(yurakli) if yurakli else "")
         + "\n"
         + qismlar[sahifa]
     )

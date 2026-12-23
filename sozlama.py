@@ -26,6 +26,8 @@ RO = {
     "ruletka_uchta": (150, 0, 1000000, "Ruletka: uchta bir xil"),
     "ruletka_ikkita": (50, 0, 1000000, "Ruletka: ikkita bir xil"),
     "referal_tanga": (500, 0, 1000000, "Referal tangasi"),
+    "sevimli_limit": (9, 1, 100, "Mini App : sevimli (♥) waifular eng ko'pi bilan nechta"),
+    "sevimli_bot": (5, 1, 50, "Botda kolleksiya ochilganda tasodifiy nechta sevimli waifu ko'rsatiladi"),
     # 🎁 /claim
     "claim_common": (70, 0, 1000, "ELITA vazni"),
     "claim_rare": (20, 0, 1000, "SUPER vazni"),
@@ -129,7 +131,7 @@ BOLIMLAR = [
     ("bonus", "🎁 Bonuslar",
      ["xush_tanga", "kunlik_bonus", "kunlik_qosh", "kunlik_seriya",
       "ruletka_limit", "ruletka_aralik", "ruletka_tanaffus",
-      "ruletka_jekpot", "ruletka_uchta", "ruletka_ikkita", "referal_tanga"]),
+      "ruletka_jekpot", "ruletka_uchta", "ruletka_ikkita", "referal_tanga", "sevimli_limit", "sevimli_bot"]),
     ("claim", "🎁 /claim",
      ["claim_common", "claim_rare", "claim_epic", "claim_legendary"]),
     ("oyin", "🃏 6x6 karta", ["g6_narx", "g6_kunlik", "g6_ochish", "g6_col_hafta", "g6_bomba", "g6_katta1", "g6_katta2"]),
