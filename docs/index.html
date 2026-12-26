@@ -684,8 +684,22 @@ temaQoy(temaOl("tema"),false); shafQoy(Number(temaOl("shaf")),false);
   <button class="bev nb" data-t="oyin"><div class="in"><small>OMAD SINA</small><span>O'YIN</span></div></button>
 </div></nav>
 
+<script src="config.js"></script>
 <script>
 var API_URL = "https://gran-api.onrender.com";
+/* Rasmlar uchun Cloudflare Worker manzili (config.js da). Bo'sh bo'lsa, rasmlar to'g'ridan-to'g'ri Render'dan */
+var IMG_URL = String(window.IMG_URL || "").replace(/\/+$/, "");
+function imgFb(el) {
+  try {
+    if (IMG_URL && !el.dataset.fb && el.src.indexOf(IMG_URL) === 0) {
+      el.dataset.fb = "1";
+      el.src = API_URL + el.src.slice(IMG_URL.length);
+    }
+  } catch (e) {}
+}
+function renderImg(u) {
+  return (IMG_URL && u && u.indexOf(IMG_URL) === 0) ? API_URL + u.slice(IMG_URL.length) : u;
+}
 
 var tg = window.Telegram && window.Telegram.WebApp;
 if (tg) {
@@ -873,7 +887,7 @@ function toItem(x) {
     id: x.id, name: x.name, anime: x.anime,
     r: RMAP[String(x.rarity).toLowerCase()] || 1, heart: !!x.heart,
     raqam: x.raqam, event: x.event || "", count: x.count || 1,
-    image: x.image ? (/^data:/.test(x.image) ? x.image : API_URL + x.image) : "",
+    image: x.image ? (/^data:/.test(x.image) ? x.image : (IMG_URL || API_URL) + x.image) : "",
   };
 }
 
@@ -883,7 +897,7 @@ function ini(n) {
 }
 function tile(it, showCnt) {
   return '<div class="pic" style="--rc:var(--c' + it.r + ')">' +
-    (it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">' : esc(ini(it.name))) +
+    (it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy" onerror="imgFb(this)">' : esc(ini(it.name))) +
     (showCnt && it.count > 1 ? '<span class="cnt">×' + it.count + '</span>' : "") +
     '</div>';
 }
@@ -968,7 +982,7 @@ function favRender() {
   }
   fr.classList.add("has-fav");
   if (fav.image) {
-    bg.style.backgroundImage = 'url("' + fav.image + '")';
+    bg.style.backgroundImage = 'url("' + renderImg(fav.image) + '")';
     bg.removeAttribute("data-ini");
   } else {
     bg.style.backgroundImage = "linear-gradient(160deg,color-mix(in srgb,var(--c" + fav.r + ") 55%,#000),#050d10)";
