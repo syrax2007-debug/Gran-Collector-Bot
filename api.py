@@ -1,4 +1,5 @@
 import os
+import gzip
 import asyncio
 import logging
 import hmac
@@ -86,6 +87,102 @@ async def cors(request, handler):
     javob.headers["Access-Control-Allow-Headers"] = "X-Init-Data, Content-Type"
     javob.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return javob
+
+
+# ---------- Trafik o'lchagich va JSON siqish ----------
+# Har yo'l bo'yicha yuborilgan baytni sanaydi (/trafik buyrug'i, faqat admin).
+# Xato bo'lsa jim o'tkazib yuboradi, so'rovni hech qachon buzmaydi.
+_trafik = {}          # {sana: {yo'l: [soni, bayt]}}
+_trafik_yozilgan = {}  # bazaga allaqachon yozilganlari
+
+
+def _trafik_qosh(yol, bayt):
+    try:
+        k = yol.replace(".", "_")
+        t = _trafik.setdefault(bugun(), {})
+        x = t.setdefault(k, [0, 0])
+        x[0] += 1
+        x[1] += bayt
+    except Exception:
+        pass
+
+
+@web.middleware
+async def olchagich(request, handler):
+    javob = await handler(request)
+    try:
+        if isinstance(javob, web.Response) and not isinstance(javob, web.HTTPException):
+            body = javob.body
+            if isinstance(body, (bytes, bytearray)):
+                ct = javob.content_type or ""
+                # JSON javoblar siqiladi (rasmlar allaqachon siqilgan, tegilmaydi)
+                if (
+                    ct == "application/json"
+                    and len(body) > 800
+                    and "gzip" in request.headers.get("Accept-Encoding", "")
+                    and "Content-Encoding" not in javob.headers
+                ):
+                    body = gzip.compress(bytes(body), 5)
+                    javob.body = body
+                    javob.headers["Content-Encoding"] = "gzip"
+                    javob.headers["Vary"] = "Accept-Encoding"
+                res = request.match_info.route.resource
+                yol = res.canonical if res is not None else request.path
+                _trafik_qosh(yol, len(body))
+    except Exception:
+        pass
+    return javob
+
+
+async def trafik_yoz(baza):
+    # Xotiradagi hisobni bazaga qo'shib boradi (qayta ishga tushsa yo'qolmasin)
+    try:
+        for sana, yollar in list(_trafik.items()):
+            oldingi = _trafik_yozilgan.setdefault(sana, {})
+            inc = {}
+            for yol, (n, b) in list(yollar.items()):
+                on, ob = oldingi.get(yol, (0, 0))
+                if n - on or b - ob:
+                    inc[f"r.{yol}.n"] = n - on
+                    inc[f"r.{yol}.b"] = b - ob
+                    oldingi[yol] = (n, b)
+            if inc:
+                await baza["trafik"].update_one({"_id": sana}, {"$inc": inc}, upsert=True)
+    except Exception:
+        logging.exception("Trafik yozishda xato")
+
+
+async def trafik_fon(baza):
+    while True:
+        await asyncio.sleep(600)
+        await trafik_yoz(baza)
+
+
+def _mb(b):
+    return f"{b / 1048576:.1f}"
+
+
+async def trafik_buyruq(update, context):
+    import main as _m
+    if not update.effective_user or update.effective_user.id != _m.ADMIN_ID:
+        return
+    baza = _m.baza
+    await trafik_yoz(baza)
+    qatorlar = []
+    for sana in (bugun(), (datetime.now(TOSHKENT) - timedelta(days=1)).strftime("%Y-%m-%d")):
+        d = await baza["trafik"].find_one({"_id": sana})
+        if not d or not d.get("r"):
+            qatorlar.append(f"📅 {sana}: ma'lumot yo'q")
+            continue
+        jami = sum(v.get("b", 0) for v in d["r"].values())
+        son = sum(v.get("n", 0) for v in d["r"].values())
+        qatorlar.append(f"📅 {sana}: {_mb(jami)} MB, {son} ta so'rov")
+        for yol, v in sorted(d["r"].items(), key=lambda x: -x[1].get("b", 0))[:8]:
+            foiz = 100 * v.get("b", 0) / jami if jami else 0
+            qatorlar.append(f"  {yol}: {_mb(v.get('b', 0))} MB ({foiz:.0f}%), {v.get('n', 0)} ta")
+        qatorlar.append("")
+    qatorlar.append("Eslatma: faqat Mini App (HTTP) javoblari. Render'dagi Service-Initiated bu yerda yo'q.")
+    await update.message.reply_text("\n".join(qatorlar))
 
 
 def kartochka_json(p):
@@ -913,9 +1010,21 @@ async def ishga_tushish(app):
     app["baza"] = app["mijoz"]["waifu"]
     app["sess"] = ClientSession()
     await sevimli.hammasini_kes(app["baza"])
+    try:
+        from telegram.ext import CommandHandler
+        telegram_bot.add_handler(CommandHandler("trafik", trafik_buyruq))
+        app["trafik_fon"] = asyncio.create_task(trafik_fon(app["baza"]))
+    except Exception:
+        logging.exception("Trafik o'lchagichni yoqishda xato (bot ishlashda davom etadi)")
 
 
 async def tozalash(app):
+    try:
+        if app.get("trafik_fon"):
+            app["trafik_fon"].cancel()
+        await trafik_yoz(app["baza"])
+    except Exception:
+        pass
     await app["sess"].close()
     await app["mijoz"].close()
 
@@ -933,7 +1042,7 @@ async def bot_ochirish(app):
     await telegram_bot.shutdown()
 
 
-app = web.Application(middlewares=[cors])
+app = web.Application(middlewares=[cors, olchagich])
 app.on_startup.append(ishga_tushish)
 app.on_cleanup.append(tozalash)
 app.on_startup.append(bot_yoqish)
