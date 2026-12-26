@@ -798,6 +798,16 @@ function toast(t) {
   setTimeout(function () { el.classList.remove("on"); }, 2200);
 }
 
+function texnik(on, msg) {
+  var el = document.getElementById("texnikOv");
+  if (!on) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement("div");
+  el.id = "texnikOv";
+  el.style.cssText = "position:fixed;inset:0;z-index:99999;background:#030a0c;color:#e8fbff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 16px/1.5 Arial,sans-serif;letter-spacing:.5px";
+  el.innerHTML = '<div style="font-size:54px">🛠</div><div style="margin-top:10px;font-size:18px">TEXNIK ISHLAR</div><div style="margin-top:8px;opacity:.75;font-weight:400">' + (msg || "Tez orada qaytamiz!") + '</div>';
+  document.body.appendChild(el);
+}
 async function api(path, opts) {
   opts = opts || {};
   var res = await fetch(API_URL + path, {
@@ -807,6 +817,7 @@ async function api(path, opts) {
   });
   var data = null;
   try { data = await res.json(); } catch (e) {}
+  texnik(res.status === 503 && data && data.texnik, data && data.xabar);
   return { ok: res.ok, status: res.status, data: data };
 }
 
