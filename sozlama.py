@@ -26,6 +26,7 @@ RO = {
     "ruletka_uchta": (150, 0, 1000000, "Ruletka: uchta bir xil"),
     "ruletka_ikkita": (50, 0, 1000000, "Ruletka: ikkita bir xil"),
     "referal_tanga": (500, 0, 1000000, "Referal tangasi"),
+    "web_yoq": (1, 0, 1, "Mini App va API : 1 = yoqiq, 0 = o'chiq (texnik ishlar, trafikni tejash)"),
     "sevimli_limit": (9, 1, 100, "Mini App : sevimli (♥) waifular eng ko'pi bilan nechta"),
     "sevimli_bot": (5, 1, 50, "Botda kolleksiya ochilganda tasodifiy nechta sevimli waifu ko'rsatiladi"),
     # 🎁 /claim
@@ -143,6 +144,7 @@ BOLIMLAR = [
       "topishmoq_kut_topildi", "topishmoq_kut_topilmadi", "topishmoq_seriya",
       "topishmoq_otkazish"]),
     ("showdown", "⚔️ Showdown", ["showdown_yoq", "showdown_kunlik", "showdown_koef", "showdown_quti", "showdown_waifu_min", "showdown_t_elita", "showdown_t_super", "showdown_t_mega", "showdown_t_ultra", "showdown_t_extra", "showdown_t_collector"]),
+    ("tizim", "🛠 Tizim", ["web_yoq"]),
     ("slot5", "🎰 Slot 5x3", ["slot5_waifu_min", "slot5_kunlik", "slot5_jekpot_foiz"]),
     ("hafta", "🏆 Haftalik", ["hafta_2", "hafta_3"]),
     ("trade", "🔁 Trade va narx",

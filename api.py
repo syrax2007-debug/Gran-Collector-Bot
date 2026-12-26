@@ -134,6 +134,44 @@ async def olchagich(request, handler):
     return javob
 
 
+@web.middleware
+async def veb_qulf(request, handler):
+    # /veb off bo'lsa, API 503 "texnik ishlar" qaytaradi (admin va bosh sahifa istisno)
+    try:
+        if request.path.startswith("/api/") and request.method != "OPTIONS":
+            await S.yangila(request.app["baza"])
+            if S.ol("web_yoq") == 0:
+                import main as _m
+                f = tekshir(request.headers.get("X-Init-Data", ""))
+                if not (f and f.get("id") == _m.ADMIN_ID):
+                    return web.json_response(
+                        {"texnik": True, "xabar": "Texnik ishlar. Tez orada qaytamiz!"},
+                        status=503, headers={"Retry-After": "600"},
+                    )
+    except Exception:
+        pass
+    return await handler(request)
+
+
+async def veb_buyruq(update, context):
+    import main as _m
+    if not update.effective_user or update.effective_user.id != _m.ADMIN_ID:
+        return
+    baza = _m.baza
+    arg = (context.args[0].lower() if context.args else "").replace("'", "").replace("`", "")
+    if arg in ("off", "0", "och", "ochir"):
+        await S.saqla(baza, "web_yoq", 0)
+    elif arg in ("on", "1", "yoqish", "ishga"):
+        await S.saqla(baza, "web_yoq", 1)
+    await S.yangila(baza, majbur=True)
+    holat = "🟢 YOQIQ" if S.ol("web_yoq") else "🔴 O'CHIQ (texnik ishlar)"
+    await update.message.reply_text(
+        f"🌐 Mini App va API: {holat}\n\n"
+        "/veb off : o'chirish\n/veb on : yoqish\n"
+        "Admin (siz) o'chiq paytda ham kira olasiz."
+    )
+
+
 async def trafik_yoz(baza):
     # Xotiradagi hisobni bazaga qo'shib boradi (qayta ishga tushsa yo'qolmasin)
     try:
@@ -1013,6 +1051,7 @@ async def ishga_tushish(app):
     try:
         from telegram.ext import CommandHandler
         telegram_bot.add_handler(CommandHandler("trafik", trafik_buyruq))
+        telegram_bot.add_handler(CommandHandler("veb", veb_buyruq))
         app["trafik_fon"] = asyncio.create_task(trafik_fon(app["baza"]))
     except Exception:
         logging.exception("Trafik o'lchagichni yoqishda xato (bot ishlashda davom etadi)")
@@ -1042,7 +1081,7 @@ async def bot_ochirish(app):
     await telegram_bot.shutdown()
 
 
-app = web.Application(middlewares=[cors, olchagich])
+app = web.Application(middlewares=[cors, olchagich, veb_qulf])
 app.on_startup.append(ishga_tushish)
 app.on_cleanup.append(tozalash)
 app.on_startup.append(bot_yoqish)
