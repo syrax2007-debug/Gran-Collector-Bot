@@ -512,7 +512,7 @@ def g6_hafta_kaliti(d):
 
 
 def g6_col_qaror(u, rng=random):
-    """COLLECTOR haftada N marta (standart 2), tasodifiy o'yinlarda tushadi.
+    """EXTRA haftada N marta (standart 2), tasodifiy o'yinlarda tushadi.
     Hafta oxirigacha qolgan kunlarga nisbatan ehtimol oshib boradi, shuning uchun
     har kuni o'ynagan odam haftada aniq N marta ko'radi. Kuniga ko'pi bilan 1 marta."""
     n = S.ol("g6_col_hafta")
@@ -601,9 +601,9 @@ async def oyin_api(request):
             return web.json_response({"error": "tanga_yetmaydi", "replay_cost": narx}, status=402)
         o = {"narx": narx, "jami": S.ol("g6_ochish"), "ochilgan": [], "soni": 0, "yutuq": 0, "taxta": []}
         try:
-            # COLLECTOR : haftada N marta, tasodifiy o'yinlarda, faqat shu darajada waifu bo'lsa
+            # EXTRA : haftada N marta, tasodifiy o'yinlarda, faqat shu darajada waifu bo'lsa
             if (
-                await baza["characters"].count_documents(sandiq.shart("special"))
+                await baza["characters"].count_documents(sandiq.shart("extra"))
                 and g6_col_qaror(u)
             ):
                 hafta = g6_hafta_kaliti(datetime.now(slot5.TOSHKENT).date())

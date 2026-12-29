@@ -19,6 +19,7 @@ STAVKALAR = (50, 100, 250, 500, 1000)
 TANGA_BONUS = (50, 100, 1000)
 WAIFU_BONUS = (250, 500, 1000)
 SCATTER, WILD, TANGA = 8, 9, 10
+EXTRA = 11   # faqat waifu bonusida
 
 TANGA_VAZN = 16
 SC_VAZN = 4.0
@@ -36,8 +37,8 @@ BONUS_ASOS = (5, 8, 12)
 BONUS_QOSH = {250: 2, 500: 3, 1000: 5}
 BONUS_MAX = 2
 BONUS_CHIZIQ = 5
-BVAZN = (0, 0, 0, 43, 26, 16, 11, 4, 0, 0, 0)
-BVAZN_1000 = (0, 0, 0, 40, 26, 17, 12, 4, 0, 0, 0)
+BVAZN = (0, 0, 0, 43, 26, 16, 11, 2, 0, 0, 0, 3)   # COLLECTOR (7) EXTRA (11) dan kam
+BVAZN_1000 = (0, 0, 0, 40, 26, 17, 12, 2, 0, 0, 0, 3.5)
 
 # Tanga yig'ish bonusi (Hold & Spin)
 TB_QAYTA = 3          # har yangi 💰 dan keyin qayta aylanishlar
@@ -55,8 +56,8 @@ CHIZIQLAR = (
     (1, 1, 0, 1, 1), (1, 1, 2, 1, 1), (0, 2, 0, 2, 0), (2, 0, 2, 0, 2), (0, 2, 2, 2, 0),
 )
 CHIZIQ_SONI = len(CHIZIQLAR)  # 20 ta yutuq chizig'i
-DARAJA = {3: "common", 4: "rare", 5: "epic", 6: "legendary", 7: "special"}
-NOM = {3: "ELITA", 4: "SUPER", 5: "MEGA", 6: "ULTRA", 7: "COLLECTOR"}
+DARAJA = {3: "common", 4: "rare", 5: "epic", 6: "legendary", 7: "special", 11: "extra"}
+NOM = {3: "ELITA", 4: "SUPER", 5: "MEGA", 6: "ULTRA", 7: "COLLECTOR", 11: "EXTRA"}
 
 
 def tolov(belgi, n, k):
@@ -78,11 +79,11 @@ def vazn(stavka):
     # Oddiy o'yin belgilari og'irligi (11 ta)
     return ASOS + (0, 0,
                    SC_VAZN if stavka in WAIFU_BONUS else 0, WILD_MODE[stavka],
-                   TANGA_VAZN if stavka in TANGA_BONUS else 0)
+                   TANGA_VAZN if stavka in TANGA_BONUS else 0, 0)
 
 
 def tuz(rng, w):
-    return [rng.choices(range(11), weights=w, k=5) for _ in range(3)]
+    return [rng.choices(range(len(w)), weights=w, k=5) for _ in range(3)]
 
 
 def chiziqlar(g, stavka, bonus=False):
@@ -154,7 +155,7 @@ def bonus_aylanish(rng, stavka=250):
     for ln in BONUS_LINES:
         kataklar = [g[ln[i]][i + 1] for i in range(3)]
         belgi = next((x for x in kataklar if x != WILD), 5)  # hammasi WILD : MEGA
-        if belgi < 3 or belgi > 7:
+        if belgi != EXTRA and (belgi < 3 or belgi > 7):
             continue
         if all(x == belgi or (x == WILD and belgi <= 5) for x in kataklar):
             bor.add(belgi)

@@ -111,6 +111,7 @@ chiqqanlar = baza["spawns"]
 kolleksiya = baza["collection"]
 ruxsatlilar = baza["allowed_chats"]
 hisoblagich = {}
+flood_holat = {}   # chat_id -> [oxirgi yozgan odam id, ketma-ket xabarlar soni]
 
 
 # ---------- Yordamchi funksiyalar ----------
@@ -606,11 +607,56 @@ async def yuklash(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ---------- Guruh o'yini ----------
+async def flood_tekshir(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """True : xabar sanalmasin (flood). 6-xabarda ogohlantirish, 8-xabarda waifu topish bloki."""
+    chat_id = update.effective_chat.id
+    f = update.effective_user
+    ogoh = S.ol("flood_ogoh")
+    if not f or f.is_bot or f.id == ADMIN_ID or ogoh <= 0:
+        flood_holat.pop(chat_id, None)
+        return False
+    h = flood_holat.get(chat_id)
+    if h and h[0] == f.id:
+        h[1] += 1
+    else:
+        h = flood_holat[chat_id] = [f.id, 1]
+    n = h[1]
+    if n < ogoh:
+        return False
+    blok = max(S.ol("flood_blok"), ogoh)
+    soat = S.ol("flood_soat")
+    if n == ogoh and ogoh < blok:
+        await update.effective_message.reply_text(
+            f"⚠️ {K(f.first_name)}, ketma-ket yozmang !\n"
+            f"Yana {blok - ogoh} ta xabarda {soat} soat waifu topa olmaysiz."
+        )
+    elif n == blok:
+        await baza["flood_blok"].update_one(
+            {"_id": f.id}, {"$set": {"gacha": time.time() + soat * 3600}}, upsert=True
+        )
+        await update.effective_message.reply_text(
+            f"⛔ {K(f.first_name)} flood qildi.\n{soat} soat waifu topa olmaydi."
+        )
+    return True
+
+
+async def flood_blokmi(user_id):
+    # Bloklangan bo'lsa qolgan sekund, aks holda 0
+    d = await baza["flood_blok"].find_one({"_id": user_id})
+    return max(int(d["gacha"] - time.time()), 0) if d else 0
+
+
 async def xabarlarni_sanash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     # Topishmoq ochiq paytda hech narsa sanalmaydi
     if topishmoq.faol() and (update.effective_chat.username or "").lower() == RASMIY_GURUH:
         return
+    # Flood himoyasi : bir odam boshqalarsiz ketma-ket ko'p yozsa xabarlari sanalmaydi
+    try:
+        if await flood_tekshir(update, context):
+            return
+    except Exception as xato:
+        logging.warning("Flood tekshirishda xato: %s", xato)
     # MAX: faqat asosiy guruhda va admin /max bergan bo'lsagina sanaydi
     try:
         await maxevent.sana(update, context)
@@ -650,6 +696,12 @@ async def topish(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     if not context.args:
         await update.message.reply_text("💬 Ism yozing : /topish ism")
+        return
+    qolgan = await flood_blokmi(update.effective_user.id)
+    if qolgan:
+        await update.message.reply_text(
+            f"⛔ Flood uchun bloklangansiz. Yana {max(qolgan // 60, 1)} daqiqa waifu topa olmaysiz."
+        )
         return
     chiqqan = await chiqqanlar.find_one({"_id": chat_id})
     if not chiqqan:

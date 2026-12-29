@@ -2,7 +2,7 @@ import random
 
 # 6x6 karta o'yini (Mini App). Taxta : 36 karta.
 #   4 ta waifu (ELITA, SUPER, MEGA, ULTRA) 1 tadan
-#   COLLECTOR : har foydalanuvchiga 3 kunda bir marta taxtaga tushadi (1 karta, bomba o'rniga)
+#   EXTRA : haftada bir necha marta taxtaga tushadi (1 karta, bomba o'rniga)
 #   2 ta katta tanga (standart 5000 va 2500)
 #   qolganlari : bomba (0 tanga) va garovning 100% dan past tangalar
 # Hamma tanga summalari 5 yoki 0 bilan tugaydi.
@@ -28,7 +28,7 @@ def tuz(narx, bomba, katta1, katta2, collector, rng=None):
     rng = rng or random.SystemRandom()
     kartalar = [{"tur": "personaj", "daraja": d} for d in DARAJALAR]
     if collector:
-        kartalar.append({"tur": "personaj", "daraja": "special"})
+        kartalar.append({"tur": "personaj", "daraja": "extra"})
     kartalar += [
         {"tur": "tanga", "miqdor": katta1, "katta": True},
         {"tur": "tanga", "miqdor": katta2, "katta": True},
@@ -42,7 +42,7 @@ def tuz(narx, bomba, katta1, katta2, collector, rng=None):
 
 
 def qaytim(narx, bomba, katta1, katta2, daraja_narx, collector_narx=0):
-    # Bir tanlovning o'rtacha qiymati (COLLECTOR taxtada bo'lmagan holat va bor holat)
+    # Bir tanlovning o'rtacha qiymati (EXTRA taxtada bo'lmagan holat va bor holat)
     asos = sum(daraja_narx[d] for d in DARAJALAR) + katta1 + katta2
     kichik = sum(kichiklar(narx, KARTA_SONI - 6 - bomba))
     ev0 = (asos + kichik) / KARTA_SONI

@@ -26,6 +26,9 @@ RO = {
     "ruletka_uchta": (150, 0, 1000000, "Ruletka: uchta bir xil"),
     "ruletka_ikkita": (50, 0, 1000000, "Ruletka: ikkita bir xil"),
     "referal_tanga": (500, 0, 1000000, "Referal tangasi"),
+    "flood_ogoh": (6, 0, 50, "Flood : bir odam boshqalarsiz ketma-ket shuncha xabar yozsa ogohlantiriladi (0 = flood himoyasi o'chiq)"),
+    "flood_blok": (8, 1, 100, "Flood : ketma-ket shuncha xabarda waifu topishdan vaqtincha bloklanadi"),
+    "flood_soat": (2, 1, 72, "Flood : blok muddati (soat)"),
     "web_yoq": (1, 0, 1, "Mini App va API : 1 = yoqiq, 0 = o'chiq (texnik ishlar, trafikni tejash)"),
     "sevimli_limit": (9, 1, 100, "Mini App : sevimli (♥) waifular eng ko'pi bilan nechta"),
     "sevimli_bot": (5, 1, 50, "Botda kolleksiya ochilganda tasodifiy nechta sevimli waifu ko'rsatiladi"),
@@ -41,7 +44,7 @@ RO = {
     "g6_narx": (500, 5, 10000000, "6x6 karta : bir o'yin narxi"),
     "g6_kunlik": (1, 1, 30, "6x6 karta : kunlik o'yin soni (har o'yinda bir necha karta)"),
     "g6_ochish": (3, 1, 10, "6x6 karta : bir o'yinda ochiladigan karta soni"),
-    "g6_col_hafta": (2, 0, 7, "6x6 karta : COLLECTOR haftada necha marta (tasodifiy o'yinlarda) taxtaga tushadi"),
+    "g6_col_hafta": (2, 0, 7, "6x6 karta : EXTRA haftada necha marta (tasodifiy o'yinlarda) taxtaga tushadi"),
     "g6_bomba": (12, 0, 30, "6x6 karta : bomba soni (36 kartadan)"),
     "g6_katta1": (5000, 5, 100000000, "6x6 karta : 1-katta tanga sovrin"),
     "g6_katta2": (2500, 5, 100000000, "6x6 karta : 2-katta tanga sovrin"),
@@ -144,6 +147,7 @@ BOLIMLAR = [
       "topishmoq_kut_topildi", "topishmoq_kut_topilmadi", "topishmoq_seriya",
       "topishmoq_otkazish"]),
     ("showdown", "⚔️ Showdown", ["showdown_yoq", "showdown_kunlik", "showdown_koef", "showdown_quti", "showdown_waifu_min", "showdown_t_elita", "showdown_t_super", "showdown_t_mega", "showdown_t_ultra", "showdown_t_extra", "showdown_t_collector"]),
+    ("flood", "🛡 Flood himoyasi", ["flood_ogoh", "flood_blok", "flood_soat"]),
     ("tizim", "🛠 Tizim", ["web_yoq"]),
     ("slot5", "🎰 Slot 5x3", ["slot5_waifu_min", "slot5_kunlik", "slot5_jekpot_foiz"]),
     ("hafta", "🏆 Haftalik", ["hafta_2", "hafta_3"]),
@@ -341,7 +345,7 @@ def iqtisod():
     g6_narx = ol("g6_narx")
     g6_ev0, g6_ev1 = karta6.qaytim(
         g6_narx, ol("g6_bomba"), ol("g6_katta1"), ol("g6_katta2"),
-        {k: narx[k] for k in karta6.DARAJALAR}, narx["special"],
+        {k: narx[k] for k in karta6.DARAJALAR}, narx["extra"],
     )
     g6_k = ol("g6_ochish")
     oyin = [(g6_narx, g6_ev0 * g6_k)]  # bir o'yinda g6_k ta karta (taxminan)
