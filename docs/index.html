@@ -1424,7 +1424,7 @@ function g6Goster(el, c) {
   el.classList.add("open");
   if (c.tur === "personaj") {
     el.classList.add("prize");
-    if (c.daraja === "special") el.classList.add("col");
+    if (c.daraja === "special" || c.daraja === "extra") el.classList.add("col");
     el.firstChild.innerHTML = "<span>" + IK[c.daraja] + "</span><small>" + (c.daraja === "special" ? "COLL." : NM[c.daraja]) + "</small>";
   } else if (c.tur === "bomba") {
     el.classList.add("bomb");
@@ -1497,8 +1497,8 @@ $("board").addEventListener("click", async function (e) {
     var qol = d.bitdi ? "" : " • YANA " + d.qolgan_karta + " TA";
     var xabar;
     if (d.natija.tur === "personaj") {
-      var colYutuq = d.natija.daraja === "special";
-      xabar = (colYutuq ? "⛩️ COLLECTOR YUTDINGIZ !" : "🎉 WAIFU YUTDINGIZ !");
+      var colYutuq = d.natija.daraja === "special" || d.natija.daraja === "extra";
+      xabar = (colYutuq ? (d.natija.daraja === "extra" ? "🔮 EXTRA YUTDINGIZ !" : "⛩️ COLLECTOR YUTDINGIZ !") : "🎉 WAIFU YUTDINGIZ !");
       celebrate("big");
       setTimeout(function () { openModal(toItem(d.natija), false, "🎉 SIZ YUTDINGIZ !"); }, 450);
       loadCollection();
@@ -1926,8 +1926,8 @@ $("kturbo").addEventListener("click", function () { kTurbo = !kTurbo; try { loca
 $("kauto").addEventListener("click", function () { if (kAutoRun) { kStop = true; kAuto = 0; kInfo(); return; } kAutoStart(10); });
 
 /* ---------- Slot 5x3 ---------- */
-var S5SYM = ["🌸", "🍡", "🎴", "💠", "🌟", "💎", "🔥", "⛩️", "🎁", "🃏", "💰"];
-var S5NOM = ["SAKURA", "DANGO", "HANAFUDA", "ELITA", "SUPER", "MEGA", "ULTRA", "COLLECTOR", "BONUS", "WILD", "TANGA"];
+var S5SYM = ["🌸", "🍡", "🎴", "💠", "🌟", "💎", "🔥", "⛩️", "🎁", "🃏", "💰", "🔮"];
+var S5NOM = ["SAKURA", "DANGO", "HANAFUDA", "ELITA", "SUPER", "MEGA", "ULTRA", "COLLECTOR", "BONUS", "WILD", "TANGA", "EXTRA"];
 var S5BW = [0, 0, 0, 41, 26, 16, 11, 6, 0, 0, 0], S5BW1 = [0, 0, 0, 37, 26, 17, 12, 7, 0, 0, 0], S5N = 20;
 var S5PAY = { 0: [0.5, 1.5, 4], 1: [1.0, 2.5, 7], 2: [1.2, 3.2, 8], 3: [1.5, 4.5, 11], 4: [2.3, 7, 20], 5: [4, 12, 40] };
 function s5pay(f, n, k) {
@@ -2196,7 +2196,7 @@ async function s5bonus(res) {
       else tx = "🪙 +" + w.tanga + " (" + w.nom + ")";
       var sp2 = document.createElement("span"); sp2.textContent = tx; pr.appendChild(sp2);
     }
-    if (sp.waifular.length) { celebrate(sp.waifular.some(function (w) { return w.nom === "ULTRA" || w.nom === "COLLECTOR"; }) ? "big" : "small"); }
+    if (sp.waifular.length) { celebrate(sp.waifular.some(function (w) { return w.nom === "ULTRA" || w.nom === "EXTRA" || w.nom === "COLLECTOR"; }) ? "big" : "small"); }
     bn.textContent = "🎁 BONUS " + (i + 1) + " / " + b.soni + " • WAIFU : " + got.length;
     await wait(s5t(sp.waifular.length ? 1300 : 650));
   }
