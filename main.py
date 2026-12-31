@@ -111,7 +111,7 @@ chiqqanlar = baza["spawns"]
 kolleksiya = baza["collection"]
 ruxsatlilar = baza["allowed_chats"]
 hisoblagich = {}
-flood_holat = {}   # chat_id -> [oxirgi yozgan odam id, ketma-ket xabarlar soni]
+flood_holat = {}   # chat_id -> [oxirgi yozgan odam id, ketma-ket xabarlar soni, oxirgi xabar vaqti]
 
 
 # ---------- Yordamchi funksiyalar ----------
@@ -607,37 +607,57 @@ async def yuklash(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ---------- Guruh o'yini ----------
-async def flood_tekshir(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """True : xabar sanalmasin (flood). 6-xabarda ogohlantirish, 8-xabarda waifu topish bloki."""
-    chat_id = update.effective_chat.id
+async def flood_kuzat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Guruhdagi HAMMA xabarlarni (buyruq, rasm, stiker ham) kuzatadi: ketma-ket 6-xabarda ogohlantirish,
+    8-xabarda waifu topish bloki. Tahrirlangan xabar, buyruq va boshqa odam yozishi ketma-ketlikni buzadi."""
+    try:
+        xabar = update.effective_message
+        if not xabar or update.edited_message:
+            return
+        chat_id = update.effective_chat.id
+        f = update.effective_user
+        ogoh = S.ol("flood_ogoh")
+        if not f or f.is_bot or xabar.sender_chat or f.id == ADMIN_ID or ogoh <= 0:
+            flood_holat.pop(chat_id, None)
+            return
+        hozir = time.time()
+        buyruq = bool((xabar.text or "").startswith("/"))
+        h = flood_holat.get(chat_id)
+        if h and h[0] == f.id and hozir - h[2] <= S.ol("flood_oyna"):
+            if not buyruq:
+                h[1] += 1
+            h[2] = hozir
+        else:
+            h = flood_holat[chat_id] = [f.id, 0 if buyruq else 1, hozir]
+        n = h[1]
+        if buyruq or n < ogoh:
+            return
+        blok = max(S.ol("flood_blok"), ogoh)
+        soat = S.ol("flood_soat")
+        if n == ogoh and ogoh < blok:
+            await xabar.reply_text(
+                f"⚠️ {K(f.first_name)}, ketma-ket yozmang !\n"
+                f"Yana {blok - ogoh} ta xabarda {soat} soat waifu topa olmaysiz."
+            )
+        elif n == blok:
+            await baza["flood_blok"].update_one(
+                {"_id": f.id}, {"$set": {"gacha": time.time() + soat * 3600}}, upsert=True
+            )
+            await xabar.reply_text(
+                f"⛔ {K(f.first_name)} flood qildi.\n{soat} soat waifu topa olmaydi."
+            )
+    except Exception as xato:
+        logging.warning("Flood kuzatishda xato: %s", xato)
+
+
+def flood_sanalmasin(update):
+    # Flood qilayotgan odamning xabari waifu chiqish hisobiga qo'shilmaydi
     f = update.effective_user
     ogoh = S.ol("flood_ogoh")
-    if not f or f.is_bot or f.id == ADMIN_ID or ogoh <= 0:
-        flood_holat.pop(chat_id, None)
+    if not f or ogoh <= 0:
         return False
-    h = flood_holat.get(chat_id)
-    if h and h[0] == f.id:
-        h[1] += 1
-    else:
-        h = flood_holat[chat_id] = [f.id, 1]
-    n = h[1]
-    if n < ogoh:
-        return False
-    blok = max(S.ol("flood_blok"), ogoh)
-    soat = S.ol("flood_soat")
-    if n == ogoh and ogoh < blok:
-        await update.effective_message.reply_text(
-            f"⚠️ {K(f.first_name)}, ketma-ket yozmang !\n"
-            f"Yana {blok - ogoh} ta xabarda {soat} soat waifu topa olmaysiz."
-        )
-    elif n == blok:
-        await baza["flood_blok"].update_one(
-            {"_id": f.id}, {"$set": {"gacha": time.time() + soat * 3600}}, upsert=True
-        )
-        await update.effective_message.reply_text(
-            f"⛔ {K(f.first_name)} flood qildi.\n{soat} soat waifu topa olmaydi."
-        )
-    return True
+    h = flood_holat.get(update.effective_chat.id)
+    return bool(h and h[0] == f.id and h[1] >= ogoh)
 
 
 async def flood_blokmi(user_id):
@@ -652,11 +672,8 @@ async def xabarlarni_sanash(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if topishmoq.faol() and (update.effective_chat.username or "").lower() == RASMIY_GURUH:
         return
     # Flood himoyasi : bir odam boshqalarsiz ketma-ket ko'p yozsa xabarlari sanalmaydi
-    try:
-        if await flood_tekshir(update, context):
-            return
-    except Exception as xato:
-        logging.warning("Flood tekshirishda xato: %s", xato)
+    if flood_sanalmasin(update):
+        return
     # MAX: faqat asosiy guruhda va admin /max bergan bo'lsagina sanaydi
     try:
         await maxevent.sana(update, context)
@@ -1062,6 +1079,14 @@ ilova.add_handler(
 )
 ilova.add_handler(
     MessageHandler(
+        filters.ChatType.GROUPS & ~filters.StatusUpdate.ALL,
+        flood_kuzat,
+        block=False,
+    ),
+    group=-1,
+)
+ilova.add_handler(
+    MessageHandler(
         filters.ChatType.GROUPS & ~filters.COMMAND & ~filters.StatusUpdate.ALL,
         xabarlarni_sanash,
     )
@@ -1074,6 +1099,8 @@ import yuklash_tugma
 yuklash_tugma.ulash(ilova, baza, ADMIN_ID, NODIRLIK, nodirlik_kaliti)
 import promo
 promo.ulash(ilova, baza, ADMIN_ID, RASMIY_GURUH, yulduz_matni)
+import tangakod
+tangakod.ulash(ilova, baza, ADMIN_ID)
 topishmoq.ulash(ilova, baza, ADMIN_ID, RASMIY_GURUH)
 referal.ulash(ilova, baza)
 import bildirish

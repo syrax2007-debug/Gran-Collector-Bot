@@ -74,6 +74,7 @@ ADMIN_BOLIMLAR = {
           "(o'zgarmasin desangiz - yozing)\n"
           "<code>/tahrirlash 4821</code> — ism, manba, daraja, event nomini <b>tugmalar</b> bilan o'zgartirish\n"
           "<code>/eventlar</code> — event va kategoriyalar ro'yxati, ichidagi waifular, butun nomini o'zgartirish\n"
+          "<code>/nomlar</code> — manba, event va kategoriya nomlarini bosh harf bo'yicha tanlab, butun nomini o'zgartirish (<code>/manbalar</code> — to'g'ridan-to'g'ri manbalar)\n"
           "<code>/spawn 4821</code> — guruhda waifu chiqarish\n"
           "<code>/eventochir Eski | Yangi</code>"),
     "o": ("👤 Odamlar",
@@ -400,26 +401,59 @@ _MAYDON_NOMI = {
 SAHIFA_HAJMI = 8
 
 
-def _tanlov_tugmalari(holat, sahifa):
-    """Mavjud manba / event nomlari tugmalari (sahifalab)"""
-    el = holat["items"]
-    jami = max((len(el) + SAHIFA_HAJMI - 1) // SAHIFA_HAJMI, 1)
-    sahifa = min(max(sahifa, 0), jami - 1)
-    qism = el[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]
+def _harf(nom):
+    # Nomning bosh harfi (raqam bilan boshlansa #)
+    for belgi in str(nom).strip():
+        if belgi.isalnum():
+            return "#" if belgi.isdigit() else belgi.upper()
+    return "#"
+
+
+def _harf_tugmalari(nomlar, prefiks, holat):
+    """Bosh harflar tugmalari (5 tadan qator) : [(matn, callback_data)]"""
+    sanoq = {}
+    for nom in nomlar:
+        h = _harf(nom)
+        sanoq[h] = sanoq.get(h, 0) + 1
+    holat["harflar"] = sorted(sanoq)
     qatorlar, qator = [], []
-    for i, nom in enumerate(qism, start=sahifa * SAHIFA_HAJMI):
-        qator.append(InlineKeyboardButton(str(nom)[:28], callback_data=f"tahl:s:{i}"))
-        if len(qator) == 2:
+    for k, h in enumerate(holat["harflar"]):
+        qator.append(InlineKeyboardButton(f"{h} {sanoq[h]}", callback_data=f"{prefiks}:h:{k}"))
+        if len(qator) == 5:
             qatorlar.append(qator)
             qator = []
     if qator:
         qatorlar.append(qator)
-    if jami > 1:
-        qatorlar.append([
-            InlineKeyboardButton("⬅️", callback_data=f"tahl:p:{max(sahifa - 1, 0)}"),
-            InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tahl:n"),
-            InlineKeyboardButton("➡️", callback_data=f"tahl:p:{min(sahifa + 1, jami - 1)}"),
-        ])
+    return qatorlar
+
+
+def _tanlov_tugmalari(holat, sahifa):
+    """Mavjud manba / event nomlari : 8 tadan ko'p bo'lsa avval bosh harf, keyin sahifalab"""
+    el = holat["items"]
+    harf = holat.get("harf")
+    qatorlar = []
+    if harf is None and len(el) > SAHIFA_HAJMI:
+        qatorlar += _harf_tugmalari(el, "tahl", holat)
+    else:
+        idx = [i for i, nom in enumerate(el) if harf is None or _harf(nom) == harf]
+        jami = max((len(idx) + SAHIFA_HAJMI - 1) // SAHIFA_HAJMI, 1)
+        sahifa = min(max(sahifa, 0), jami - 1)
+        qator = []
+        for i in idx[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]:
+            qator.append(InlineKeyboardButton(str(el[i])[:28], callback_data=f"tahl:s:{i}"))
+            if len(qator) == 2:
+                qatorlar.append(qator)
+                qator = []
+        if qator:
+            qatorlar.append(qator)
+        if jami > 1:
+            qatorlar.append([
+                InlineKeyboardButton("⬅️", callback_data=f"tahl:p:{max(sahifa - 1, 0)}"),
+                InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tahl:n"),
+                InlineKeyboardButton("➡️", callback_data=f"tahl:p:{min(sahifa + 1, jami - 1)}"),
+            ])
+        if harf is not None:
+            qatorlar.append([InlineKeyboardButton("🔤 Harflar", callback_data="tahl:h:-1")])
     yangi_nom = {"manba": "✍️ Yangi manba"}.get(holat["tur"], "✍️ Yangi nom")
     qatorlar.append([InlineKeyboardButton(yangi_nom, callback_data="tahl:y")])
     qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tahl:o")])
@@ -440,7 +474,7 @@ async def _tanlov_korsat(q, context, p, tur):
             else "🏷️ <b>Kategoriyani tanlang</b> yoki yangisini yozing:"
         )
     items = sorted({str(x) for x in qiymatlar if x}, key=lambda x: x.lower())
-    holat = {"pid": p["_id"], "tur": tur, "items": items,
+    holat = {"pid": p["_id"], "tur": tur, "items": items, "harf": None,
              "chat": q.message.chat_id, "msg": q.message.message_id}
     context.application.bot_data.setdefault("tr_list", {})[q.from_user.id] = holat
     await q.edit_message_caption(
@@ -543,6 +577,16 @@ async def tanlov_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_reply_markup(_tanlov_tugmalari(holat, int(qism[2])))
         await q.answer()
         return
+    if amal == "h":
+        # Bosh harf tanlandi (-1 : harflar ro'yxatiga qaytish)
+        k = int(qism[2])
+        if k < 0 or k >= len(holat.get("harflar", [])):
+            holat["harf"] = None
+        else:
+            holat["harf"] = holat["harflar"][k]
+        await q.edit_message_reply_markup(_tanlov_tugmalari(holat, 0))
+        await q.answer()
+        return
     if amal == "o":
         context.application.bot_data["tr_list"].pop(q.from_user.id, None)
         await q.edit_message_caption(
@@ -615,6 +659,34 @@ async def tahrir_matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except Exception:
             pass
         await eventlar(update, context)
+        raise ApplicationHandlerStop
+    elif maydon == "nmqayta":
+        # /nomlar : butun manba / event / kategoriya nomini o'zgartirish
+        tur, eski = holat["tur"], holat["eski"]
+        if qiymat == eski:
+            await update.message.reply_text("ℹ️ Nom o'zgarmadi")
+        else:
+            if tur == "b":
+                r = await ch.update_many({"anime": eski}, {"$set": {"anime": qiymat}})
+            else:
+                daraja = "special" if tur == "s" else "extra"
+                r = await ch.update_many(
+                    {"event": eski, "rarity": daraja}, {"$set": {"event": qiymat}}
+                )
+                if daraja == "special":
+                    d = await _baza["sozlamalar"].find_one({"_id": "event"})
+                    if d and (d.get("nom") or "").casefold() == eski.casefold():
+                        await _baza["sozlamalar"].update_one({"_id": "event"}, {"$set": {"nom": qiymat}})
+            await update.message.reply_text(
+                f"✅ <b>{html.escape(eski)}</b> ➡️ <b>{html.escape(qiymat)}</b>\n"
+                f"{getattr(r, 'modified_count', 0)} ta waifuda o'zgardi",
+                parse_mode="HTML",
+            )
+        try:
+            await context.bot.delete_message(holat["chat"], holat["msg"])
+        except Exception:
+            pass
+        await _nm_yubor(context, update.effective_chat.id, f.id, tur)
         raise ApplicationHandlerStop
     else:
         yangi = {
@@ -847,6 +919,215 @@ async def eventlar_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.answer()
 
 
+
+# ---------- /nomlar : manba, event, kategoriya nomlarini boshqarish ----------
+NM_TUR = {
+    "b": ("👀", "Manbalar", "MANBA"),
+    "s": ("🎪", "Eventlar", "EVENT"),
+    "x": ("🏷️", "Kategoriyalar", "KATEGORIYA"),
+}
+NM_WAIFU_SAHIFA = 15
+
+
+def _nm_filtr(tur, nom):
+    if tur == "b":
+        return {"anime": nom}
+    return {"rarity": "special" if tur == "s" else "extra", "event": nom}
+
+
+async def _nm_yigish(tur):
+    """[(nom, waifular soni)] harf tartibida"""
+    if tur == "b":
+        shart, maydon = {"anime": {"$nin": [None, ""]}}, "$anime"
+    else:
+        shart = {"rarity": "special" if tur == "s" else "extra", "event": {"$nin": [None, ""]}}
+        maydon = "$event"
+    kursor = await _baza["characters"].aggregate([
+        {"$match": shart}, {"$group": {"_id": maydon, "n": {"$sum": 1}}},
+    ])
+    items = [(str(d["_id"]), d["n"]) async for d in kursor]
+    return sorted(items, key=lambda x: x[0].lower())
+
+
+def _nm_menyu():
+    return (
+        "🗂 <b>Nomlarni boshqarish</b>\n\nQaysi birini tahrirlaysiz ?",
+        InlineKeyboardMarkup([
+            [InlineKeyboardButton("👀 Manbalar", callback_data="nm:m:b")],
+            [InlineKeyboardButton("🎪 Eventlar", callback_data="nm:m:s"),
+             InlineKeyboardButton("🏷️ Kategoriyalar", callback_data="nm:m:x")],
+            [InlineKeyboardButton("❌ Yopish", callback_data="nm:x")],
+        ]),
+    )
+
+
+def _nm_royxat(h):
+    belgi, jam, tek = NM_TUR[h["tur"]]
+    items = h["items"]
+    nomlar = [nom for nom, _ in items]
+    orqaga = [InlineKeyboardButton("↩️ Orqaga", callback_data="nm:t"),
+              InlineKeyboardButton("❌ Yopish", callback_data="nm:x")]
+    if not items:
+        return f"📭 {jam} yo'q", InlineKeyboardMarkup([orqaga])
+    harf = h.get("harf")
+    qatorlar = []
+    if harf is None and len(items) > SAHIFA_HAJMI:
+        matn = f"{belgi} <b>{jam}</b> : {len(items)} ta\n\n🔤 Bosh harfni tanlang :"
+        qatorlar += _harf_tugmalari(nomlar, "nm", h)
+    else:
+        idx = [i for i, nom in enumerate(nomlar) if harf is None or _harf(nom) == harf]
+        jami = max((len(idx) + SAHIFA_HAJMI - 1) // SAHIFA_HAJMI, 1)
+        sahifa = min(max(h.get("sahifa", 0), 0), jami - 1)
+        h["sahifa"] = sahifa
+        matn = (
+            f"{belgi} <b>{jam}</b>"
+            + (f" • <b>{html.escape(harf)}</b>" if harf else "")
+            + f" : {len(idx)} ta"
+            + (f" • sahifa {sahifa + 1}/{jami}" if jami > 1 else "")
+            + "\n\nTanlang : ichidagi waifular ko'rinadi va nomini o'zgartirish mumkin."
+        )
+        qator = []
+        for i in idx[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]:
+            qator.append(InlineKeyboardButton(
+                f"{items[i][0][:20]} ({items[i][1]})", callback_data=f"nm:o:{i}:0"))
+            if len(qator) == 2:
+                qatorlar.append(qator)
+                qator = []
+        if qator:
+            qatorlar.append(qator)
+        if jami > 1:
+            qatorlar.append([
+                InlineKeyboardButton("⬅️", callback_data=f"nm:p:{max(sahifa - 1, 0)}"),
+                InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="nm:n"),
+                InlineKeyboardButton("➡️", callback_data=f"nm:p:{min(sahifa + 1, jami - 1)}"),
+            ])
+        if harf is not None:
+            qatorlar.append([InlineKeyboardButton("🔤 Harflar", callback_data="nm:h:-1")])
+    qatorlar.append(orqaga)
+    return matn, InlineKeyboardMarkup(qatorlar)
+
+
+async def _nm_batafsil(h, i, wp):
+    nom, _ = h["items"][i]
+    belgi, jam, tek = NM_TUR[h["tur"]]
+    waifular = [d async for d in _baza["characters"].find(_nm_filtr(h["tur"], nom)).sort("raqam", 1)]
+    jami = max((len(waifular) + NM_WAIFU_SAHIFA - 1) // NM_WAIFU_SAHIFA, 1)
+    wp = min(max(wp, 0), jami - 1)
+    qism = waifular[wp * NM_WAIFU_SAHIFA:(wp + 1) * NM_WAIFU_SAHIFA]
+    matn = (
+        f"{belgi} <b>{tek.capitalize()}</b> : {html.escape(nom)}\n"
+        f"👥 Waifular : {len(waifular)} ta"
+        + (f" • sahifa {wp + 1}/{jami}" if jami > 1 else "")
+        + "\n\n"
+        + "\n".join(
+            f"• {html.escape(str(d['name']))} — <code>{d.get('raqam', '?')}</code>" for d in qism
+        )
+    )
+    qatorlar = [[InlineKeyboardButton(f"✏️ {tek.capitalize()} nomini o'zgartirish", callback_data=f"nm:r:{i}")]]
+    if jami > 1:
+        qatorlar.append([
+            InlineKeyboardButton("⬅️", callback_data=f"nm:o:{i}:{max(wp - 1, 0)}"),
+            InlineKeyboardButton(f"{wp + 1}/{jami}", callback_data="nm:n"),
+            InlineKeyboardButton("➡️", callback_data=f"nm:o:{i}:{min(wp + 1, jami - 1)}"),
+        ])
+    qatorlar.append([InlineKeyboardButton("↩️ Ro'yxatga", callback_data=f"nm:p:{h.get('sahifa', 0)}")])
+    return matn, InlineKeyboardMarkup(qatorlar)
+
+
+async def _nm_yubor(context, chat_id, uid, tur):
+    h = {"tur": tur, "items": await _nm_yigish(tur), "harf": None, "sahifa": 0}
+    context.application.bot_data.setdefault("nm", {})[uid] = h
+    matn, tugma = _nm_royxat(h)
+    await context.bot.send_message(chat_id, matn, parse_mode="HTML", reply_markup=tugma)
+
+
+async def nomlar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not admin_mi(update) or not shaxsiy_mi(update):
+        return
+    matn, tugma = _nm_menyu()
+    await update.message.reply_text(matn, parse_mode="HTML", reply_markup=tugma)
+
+
+async def manbalar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not admin_mi(update) or not shaxsiy_mi(update):
+        return
+    await _nm_yubor(context, update.effective_chat.id, update.effective_user.id, "b")
+
+
+async def nomlar_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    if q.from_user.id != _admin_id:
+        await q.answer("Faqat admin", show_alert=True)
+        return
+    uid = q.from_user.id
+    qism = q.data.split(":")
+    amal = qism[1]
+    if amal == "n":
+        await q.answer()
+        return
+    if amal == "x":
+        await q.message.delete()
+        await q.answer()
+        return
+    if amal == "t":
+        matn, tugma = _nm_menyu()
+        await q.edit_message_text(matn, parse_mode="HTML", reply_markup=tugma)
+        await q.answer()
+        return
+    if amal == "m":
+        tur = qism[2]
+        if tur not in NM_TUR:
+            await q.answer()
+            return
+        h = {"tur": tur, "items": await _nm_yigish(tur), "harf": None, "sahifa": 0}
+        context.application.bot_data.setdefault("nm", {})[uid] = h
+        matn, tugma = _nm_royxat(h)
+        await q.edit_message_text(matn, parse_mode="HTML", reply_markup=tugma)
+        await q.answer()
+        return
+    h = context.application.bot_data.get("nm", {}).get(uid)
+    if not h:
+        await q.answer("Eskirgan, /nomlar ni qaytadan yozing", show_alert=True)
+        return
+    if amal == "h":
+        k = int(qism[2])
+        h["harf"] = h["harflar"][k] if 0 <= k < len(h.get("harflar", [])) else None
+        h["sahifa"] = 0
+    elif amal == "p":
+        h["sahifa"] = int(qism[2])
+    if amal in ("h", "p"):
+        matn, tugma = _nm_royxat(h)
+        await q.edit_message_text(matn, parse_mode="HTML", reply_markup=tugma)
+        await q.answer()
+        return
+    try:
+        i = int(qism[2])
+        nom, _ = h["items"][i]
+    except (ValueError, IndexError):
+        await q.answer("Ro'yxat eskirgan, /nomlar ni qaytadan yozing", show_alert=True)
+        return
+    if amal == "o":
+        matn, tugma = await _nm_batafsil(h, i, int(qism[3]))
+        await q.edit_message_text(matn, parse_mode="HTML", reply_markup=tugma)
+        await q.answer()
+        return
+    if amal == "r":
+        tek = NM_TUR[h["tur"]][2]
+        context.application.bot_data.setdefault("tahrir", {})[uid] = {
+            "maydon": "nmqayta", "tur": h["tur"], "eski": nom,
+            "chat": q.message.chat_id, "msg": q.message.message_id,
+        }
+        await q.message.reply_text(
+            f"✍️ <b>{html.escape(nom)}</b> uchun yangi {tek} nomini yozing.\n"
+            "Faqat shu nomli waifular o'zgaradi. Mavjud boshqa nomni yozsangiz, ular birlashadi.",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("↩️ Bekor", callback_data="tahr:c")]]
+            ),
+        )
+        await q.answer()
+
+
 # ---------- Zaxira va tiklash ----------
 async def zaxira_baytlar(baza):
     malumot = {}
@@ -977,6 +1258,9 @@ def ulash(ilova, baza, admin_id, nodirlik_kaliti, nodirlik):
     ilova.add_handler(CommandHandler("ochirish", ochirish))
     ilova.add_handler(CommandHandler("tahrirlash", tahrirlash))
     ilova.add_handler(CommandHandler("eventlar", eventlar))
+    ilova.add_handler(CommandHandler("nomlar", nomlar))
+    ilova.add_handler(CommandHandler("manbalar", manbalar))
+    ilova.add_handler(CallbackQueryHandler(nomlar_tugma, pattern=r"^nm:"))
     ilova.add_handler(CallbackQueryHandler(eventlar_tugma, pattern=r"^evl:"))
     ilova.add_handler(CommandHandler("zaxira", zaxira))
     ilova.add_handler(CommandHandler("tiklash", tiklash))
