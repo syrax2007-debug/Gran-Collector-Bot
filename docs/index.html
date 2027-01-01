@@ -290,6 +290,10 @@ input{flex:1;min-width:0;padding:10px;background:var(--glass2);border:1px solid 
 #tab-oyin:has(#g-kaskad:not([hidden])) .gsel .ic{font-size:20px}
 #kinfo{text-align:center;color:var(--muted);margin-bottom:6px;font-size:13px;line-height:1.4}
 #kst .chip{padding:7px 8px;font-size:12px}
+.chip.cust{border-style:dashed;min-width:48px}
+.betin{display:flex;gap:6px;justify-content:center;margin:0 0 8px}
+.betin[hidden]{display:none}
+.betin input{width:150px;padding:6px 8px;border:1px solid var(--neon);background:var(--glass2);color:#fff;font:inherit;font-size:13px;letter-spacing:.08em;text-align:center}
 #kst{flex-wrap:nowrap!important;gap:5px!important;margin-bottom:6px}
 .kwrap{position:relative;margin:0 0 8px}
 #kb{width:min(100%,calc(100vh - 365px));margin:0 auto;display:flex;gap:4px;align-items:center;padding:0;overflow:hidden}
@@ -1688,10 +1692,49 @@ function sdSpin(bet, bm, onStep) {
   }
   return { g: g, steps: steps, total: total, scat: bm ? 0 : sdScat(g) };
 }
-var K_ST = [50, 100, 250, 500, 1000];
-var kBet = 100, kBal = 10000, kBusy = false, kTurbo = false, kAuto = 0, kAutoRun = false, kStop = false, kInit = false, kBm = false;
-try { kTurbo = localStorage.getItem("kturbo") === "1"; kBet = +localStorage.getItem("kbet") || 100; } catch (e) {}
-if (K_ST.indexOf(kBet) < 0) kBet = 100;
+var BET_MIN = 100, BET_MAX = 50000;
+function betUI(box, presets, label, get, set, busy) {
+  // Tez tugmalar + ✏️ (o'zi yozadigan stavka, 100 - 50 000, 5 ga karrali)
+  var cu = document.createElement("button"), row = document.createElement("div"), inp, ok;
+  presets.forEach(function (v) {
+    var b = document.createElement("button"); b.className = "chip"; b.dataset.v = v; b.textContent = label + v;
+    b.addEventListener("click", function () { if (busy()) return; row.hidden = true; set(v); buzz(); });
+    box.appendChild(b);
+  });
+  cu.className = "chip cust"; cu.dataset.c = "1"; cu.textContent = "✏️"; box.appendChild(cu);
+  row.className = "betin"; row.hidden = true;
+  row.innerHTML = '<input type="number" inputmode="numeric" min="' + BET_MIN + '" max="' + BET_MAX + '" step="5" placeholder="' + BET_MIN + " - " + BET_MAX + '"><button class="chip">✔</button>';
+  box.parentNode.insertBefore(row, box.nextSibling);
+  inp = row.firstChild; ok = row.lastChild;
+  cu.addEventListener("click", function () {
+    if (busy()) return; row.hidden = !row.hidden;
+    if (!row.hidden) { inp.value = presets.indexOf(get()) < 0 ? get() : ""; try { inp.focus(); } catch (e) {} }
+    buzz();
+  });
+  function go() {
+    var v = Math.round(+inp.value / 5) * 5;
+    if (!inp.value || isNaN(v) || v < BET_MIN) { toast("STAVKA KAMIDA 🪙 " + BET_MIN); return; }
+    if (v > BET_MAX) { toast("STAVKA ENG KO'PI 🪙 " + BET_MAX); return; }
+    row.hidden = true; set(v); buzz();
+  }
+  ok.addEventListener("click", go);
+  inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+  box._bet = { presets: presets, label: label, cu: cu };
+}
+function betMark(box, bet) {
+  var i, b = box.children, m = box._bet; if (!m) return;
+  for (i = 0; i < b.length; i++) if (b[i].dataset.v) b[i].classList.toggle("on", +b[i].dataset.v === bet);
+  var c = m.presets.indexOf(bet) < 0;
+  m.cu.classList.toggle("on", c); m.cu.textContent = c ? "✏️ " + bet : "✏️";
+}
+function betSaved(key, def) {
+  var v = 0; try { v = +localStorage.getItem(key) || 0; } catch (e) {}
+  return (v >= BET_MIN && v <= BET_MAX && v % 5 === 0) ? v : def;
+}
+var K_ST = [500, 1000, 2000];
+var kmin = 0, kBet = 500, kBal = 10000, kBusy = false, kTurbo = false, kAuto = 0, kAutoRun = false, kStop = false, kInit = false, kBm = false;
+try { kTurbo = localStorage.getItem("kturbo") === "1"; } catch (e) {}
+kBet = betSaved("kbet", 500);
 function kT(ms) { return kTurbo ? Math.round(ms * 0.45) : ms; }
 function kTab() { return kBm ? SD_BS : SD_SYM; }
 function kDraw(g, o) {
@@ -1726,8 +1769,7 @@ function kBonM(cnt, got) {
 }
 function kMul(x) { $("kmul").textContent = x ? "KASKAD ×" + x : ""; $("kmul").style.visibility = x ? "visible" : "hidden"; }
 function kInfo() {
-  var b = $("kst").children, i;
-  for (i = 0; i < b.length; i++) b[i].classList.toggle("on", +b[i].dataset.v === kBet);
+  betMark($("kst"), kBet);
   $("kturbo").classList.toggle("on", kTurbo);
   var sp = $("kspin");
   sp.textContent = kAutoRun ? "⏹ TO'XTATISH (" + kAuto + ")" : "🧩 AYLANTIRISH • 🪙 " + kBet;
@@ -1737,12 +1779,12 @@ function kInfo() {
 function kInit0() {
   if (kInit) { kInfo(); return; }
   kInit = true;
-  K_ST.forEach(function (v) { var b = document.createElement("button"); b.className = "chip"; b.dataset.v = v; b.textContent = v; $("kst").appendChild(b); });
+  betUI($("kst"), K_ST, "", function () { return kBet; }, function (v) { kBet = v; try { localStorage.setItem("kbet", String(kBet)); } catch (x) {} kInfo(); }, function () { return kBusy || kAutoRun; });
   kBm = false; var g = sdGrid(false), t = 0; while (sdWins(g, false).length && t++ < 60) g = sdGrid(false);
   kDraw(g); kBoxM(sdScat(g)); kMul(0); kInfo();
 }
 function kJad() {
-  var h = "<h3>⚔️ SHOWDOWN" + (onlayn() ? "" : " (DEMO)") + "</h3><b>TANGA UCHUN ODDIY AYLANISH</b><br>" +
+  var h = "<h3>⚔️ SHOWDOWN" + (onlayn() ? "" : " (DEMO)") + "</h3><b>💰 STAVKA</b> : 🪙 " + BET_MIN + " DAN " + BET_MAX + " GACHA (5 GA KARRALI). TEZ TUGMALAR 500 • 1000 • 2000, ✏️ BILAN O'ZINGIZ YOZASIZ.<br><br><b>TANGA UCHUN ODDIY AYLANISH</b><br>" +
     "6 baraban (3-4-5-5-4-3 belgi). Bir xil belgi <b>chapdan o'ngga ketma-ket 3 ta baraban</b> bo'ylab tursa yutuq. Har barabandagi shu belgilar soni ko'paytiriladi (yo'llar).<br>" +
     "Yutgan belgilar yo'qoladi, yangilari tushadi (<b>kaskad</b>). Ko'paytma har kaskadda 2 baravar oshadi : ×1, ×2, ×4, ×8, ×16.<br><br>" +
     "<b>🃏 WILD</b> : 3- va 4-barabanda belgi <b>oltin ramka</b> bilan tushishi mumkin. Shu belgi yutuqda qatnashsa, keyingi kaskadda WILD bo'lib qoladi va istalgan belgi o'rnini bosadi.<br><br>" +
@@ -1756,6 +1798,7 @@ function kJad() {
     "<b>🎁 BONUS O'YIN</b><br>Istalgan joyga <b>3 ta 🎁</b> tushsa bonus boshlanadi : <b>5 tekin aylanish</b> (har qo'shimcha 🎁 +1 aylanish, 10 gacha). Bonusda <b>1- va oxirgi baraban yopiq</b>, faqat o'rtadagi 4 tasi aylanadi. Maydonda faqat waifu belgilari, tanga yutilmaydi.<br>" +
     "Belgi yutuqda qatnashsa, yo'qolgan katakchalari hisoblagichga yig'iladi. Hisoblagich to'lsa <b>shu belgining waifusi</b> yutiladi va hisoblagich <b>qaytadan yig'ila boshlaydi</b> (bir bonusda bir necha marta to'lishi mumkin):<br>";
   SD_BS.forEach(function (s) { h += s[1] + " " + s[0] + " : " + s[3] + " TA YIG'ILSA<br>"; });
+  if (kmin > 0) h += "<br>WAIFU UCHUN STAVKA KAMIDA 🪙 " + kmin + ". PASTROQ STAVKADA WAIFU O'RNIGA TANGA BERILADI (STAVKAGA MUTANOSIB).<br>";
   h += "EXTRA va COLLECTOR juda kam, COLLECTOR eng kam tushadi.<br>🎁 tushganda qolgan barabanlar juda tez aylanadi."; if (!onlayn()) h += "<br><br><i>Bu demo : tanga o'yinchoq, haqiqiy hisobga tegmaydi.</i>"; return h;
   return h;
 }
@@ -1917,10 +1960,6 @@ async function kAutoStart(n) {
   }
   kAuto = 0; kAutoRun = false; kStop = false; kInfo();
 }
-$("kst").addEventListener("click", function (e) {
-  var b = e.target.closest(".chip"); if (!b || kBusy) return;
-  kBet = +b.dataset.v; try { localStorage.setItem("kbet", String(kBet)); } catch (x) {} kInfo();
-});
 $("kspin").addEventListener("click", function () { if (kAutoRun) { kStop = true; kAuto = 0; kInfo(); return; } kPlay(); });
 $("kturbo").addEventListener("click", function () { kTurbo = !kTurbo; try { localStorage.setItem("kturbo", kTurbo ? "1" : "0"); } catch (x) {} kInfo(); });
 $("kauto").addEventListener("click", function () { if (kAutoRun) { kStop = true; kAuto = 0; kInfo(); return; } kAutoStart(10); });
@@ -1936,16 +1975,21 @@ function s5pay(f, n, k) {
   if (n >= 5) y = Math.max(t[2] * k, y * 1.6);
   return y;
 }
-var S5K = { 50: 0.5, 100: 0.5, 250: 0.4, 500: 0.4, 1000: 0.7 }, S5WILD = { 50: 2.2, 100: 2.2, 250: 1.5, 500: 1.5, 1000: 2.6 };
+var S5KA = [0.5, 0.4, 0.7], S5WILDA = [2.2, 1.5, 2.6], S5QOSH = [0, 3, 5];
+// Rejim (stavkaga qarab) : 0 = faqat 💰 bonusi (100-499), 1 = faqat 🎁 bonusi (500-999), 2 = ikkalasi (1000+)
+function s5mode(b) { return b < 500 ? 0 : b < 1000 ? 1 : 2; }
+function s5TB(b) { return s5mode(b) !== 1; }
+function s5WB(b) { return s5mode(b) >= 1; }
+function s5K(b) { return S5KA[s5mode(b)]; }
 var S5LN = [[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,0,1,0],
   [2,1,2,1,2],[1,0,1,0,1],[1,2,1,2,1],[0,1,1,1,0],[2,1,1,1,2],[1,1,0,1,1],[1,1,2,1,1],[0,2,0,2,0],[2,0,2,0,2],[0,2,2,2,0]];
-var S5ST = [50, 100, 250, 500, 1000], S5TB = [50, 100, 1000], S5WB = [250, 500, 1000];
+var S5ST = [500, 1000, 2000];
 var S5JPN = ["ELITA", "SUPER", "MEGA", "ULTRA"], S5JPD = { ELITA: 500, SUPER: 1500, MEGA: 3500, ULTRA: 8000 };
 var s5auto = 0, s5autoRun = false, s5stop = false, s5turbo = false;
 try { s5turbo = localStorage.getItem("s5turbo") === "1"; } catch (e) {}
 function s5t(ms) { return s5turbo ? Math.round(ms * 0.4) : ms; }
-var s5bet = 100, s5min = 0, s5busy = false, s5ready = false, s5jp = null;
-function s5vazn(st) { return [20, 19, 18, 14, 11, 8, 0, 0, S5WB.indexOf(st) > -1 ? 4 : 0, S5WILD[st], S5TB.indexOf(st) > -1 ? 16 : 0]; }
+var s5bet = betSaved("s5bet", 500), s5min = 0, s5busy = false, s5ready = false, s5jp = null;
+function s5vazn(st) { return [20, 19, 18, 14, 11, 8, 0, 0, s5WB(st) ? 4 : 0, S5WILDA[s5mode(st)], s5TB(st) ? 16 : 0]; }
 function s5rnd(w) { w = w || s5vazn(s5bet); var t = 0, i; for (i = 0; i < 11; i++) t += w[i]; var r = Math.random() * t; for (i = 0; i < 11; i++) { r -= w[i]; if (r < 0) return i; } return 0; }
 function s5grid(w) { var g = [], r, c; for (r = 0; r < 3; r++) { g.push([]); for (c = 0; c < 5; c++) g[r].push(s5rnd(w)); } return g; }
 function s5eval(g, b, bonus) {
@@ -1959,7 +2003,7 @@ function s5eval(g, b, bonus) {
     if (f < lo || f > hi) return;
     var n = 0; while (n < 5 && (g[ln[n]][n] === f || (g[ln[n]][n] === 9 && f <= 5))) n++;
     if (n < 3) return;
-    if (!bonus) o.tanga += Math.round(s5pay(f, n, S5K[s5bet] || 1) * b / 5) * 5;
+    if (!bonus) o.tanga += Math.round(s5pay(f, n, s5K(s5bet)) * b / 5) * 5;
     o.bor[f] = 1;
     if (f > o.eng) o.eng = f;
     for (c = 0; c < n; c++) o.kataklar[ln[c] + "," + c] = "win";
@@ -1986,7 +2030,7 @@ function s5scat(g) { return s5find(g, 8); }
 function s5cell() { var r = document.querySelector(".r5"); var w = r ? r.clientWidth : 0; return w > 20 ? w : 56; }
 function s5sy(k, cell, cls) { return '<div class="sy5' + (cls ? " " + cls : "") + '" style="height:' + cell + 'px;font-size:' + Math.round(cell * 0.56) + 'px">' + S5SYM[k] + '</div>'; }
 function s5modeText() {
-  var tb = S5TB.indexOf(s5bet) > -1, wb = S5WB.indexOf(s5bet) > -1;
+  var tb = s5TB(s5bet), wb = s5WB(s5bet);
   return (tb ? "💰 6+ TA 💰 = TANGA YIG'ISH BONUSI" : "") + (tb && wb ? "<br>" : "") + (wb ? "🎁 3+ TA 🎁 = WAIFU BONUSI" : "");
 }
 function s5jpText(k) {
@@ -1997,11 +2041,7 @@ function s5init() {
   var box = $("reels5");
   if (!s5ready) {
     for (var c = 0; c < 5; c++) { var d = document.createElement("div"); d.className = "r5"; d.innerHTML = '<div class="s5strip"></div>'; box.appendChild(d); }
-    S5ST.forEach(function (v) {
-      var b = document.createElement("button"); b.className = "chip"; b.dataset.v = v; b.textContent = "🪙 " + v;
-      b.addEventListener("click", function () { if (s5busy || s5autoRun) return; s5bet = v; s5info(); buzz(); });
-      $("s5st").appendChild(b);
-    });
+    betUI($("s5st"), S5ST, "🪙 ", function () { return s5bet; }, function (v) { s5bet = v; try { localStorage.setItem("s5bet", String(v)); } catch (x) {} s5info(); }, function () { return s5busy || s5autoRun; });
     s5ready = true;
   }
   var cell = s5cell();
@@ -2022,26 +2062,25 @@ function s5lnHtml() {
   return h + '</div>';
 }
 function s5jad() {
-  var t = "", s, k = S5K[s5bet] || 1, tb = S5TB.indexOf(s5bet) > -1, wb = S5WB.indexOf(s5bet) > -1;
+  var t = "", s, k = s5K(s5bet), tb = s5TB(s5bet), wb = s5WB(s5bet);
   for (s = 0; s < 6; s++) {
     var p = [3, 4, 5].map(function (n) { return Math.round(s5pay(s, n, k) * s5bet); });
     t += '<div class="s5row"><span>' + S5SYM[s] + " " + S5NOM[s] + '</span><span>' + p[0] + " • " + p[1] + " • " + p[2] + "</span></div>";
   }
-  var h = "<h3>🎰 SLOT 5×3</h3>" + S5LN.length + " TA YUTUQ CHIZIG'I. CHAPDAN O'NGGA KETMA-KET 3, 4, 5 TA BIR XIL BELGI = YUTUQ. ENG KICHIK YUTUQ STAVKANING YARMI (0.5×).<br>🃏 WILD : HAMMA BARABANDA CHIQADI, 🌸...💎 O'RNINI BOSADI.<br><br><b>🪙 " + s5bet + " STAVKADA CHIZIQ YUTUQLARI (3 • 4 • 5 TA)</b>" + t;
+  var h = "<h3>🎰 SLOT 5×3</h3><b>💰 STAVKA</b> : 🪙 " + BET_MIN + " DAN " + BET_MAX + " GACHA (5 GA KARRALI). TEZ TUGMALAR 500 • 1000 • 2000, ✏️ BILAN O'ZINGIZ YOZASIZ.<br>100-499 : FAQAT 💰 BONUSI • 500-999 : FAQAT 🎁 BONUSI • 1000 VA YUQORI : IKKALASI HAM.<br><br>" + S5LN.length + " TA YUTUQ CHIZIG'I. CHAPDAN O'NGGA KETMA-KET 3, 4, 5 TA BIR XIL BELGI = YUTUQ. ENG KICHIK YUTUQ STAVKANING YARMI (0.5×).<br>🃏 WILD : HAMMA BARABANDA CHIQADI, 🌸...💎 O'RNINI BOSADI.<br><br><b>🪙 " + s5bet + " STAVKADA CHIZIQ YUTUQLARI (3 • 4 • 5 TA)</b>" + t;
   h += "<br><b>YUTUQ CHIZIQLARI (" + S5LN.length + " TA)</b>" + s5lnHtml();
   if (tb) {
     var jp = S5JPN.map(function (n) { return '<div class="s5row"><span>💰 ' + n + '</span><span>🪙 ' + s5jpText(n) + "</span></div>"; }).join("");
     h += "<br><h3>💰 TANGA YIG'ISH BONUSI</h3>ISTALGAN JOYDA 6+ TA 💰 TUSHSA BOSHLANADI. 💰 LAR QOTIB QOLADI, 3 TA QAYTA AYLANISH BERILADI, YANGI 💰 TUSHSA 3 TAGA QAYTADI. HAR 💰 STAVKA × 0.5...10 YOKI JEKPOT :" + jp + "JEKPOT = WAIFU NARXI (STAVKA 100 DA), STAVKAGA QARAB OSHADI.<br>🎉 15 TA KATAK TO'LSA JAMI YUTUQ ×5 !<br>";
   }
   if (wb) {
-    h += "<br><h3>🎁 WAIFU BONUSI</h3>ISTALGAN JOYDA 3 TA 🎁 = 5 TA, 4 TA = 8 TA, 5 TA = 12 TA BEPUL AYLANISH (YUQORI STAVKADA +QO'SHIMCHA). BONUSDA 1 VA 5-BARABAN YOPIQ, FAQAT 2-3-4 AYLANADI (FAQAT WAIFU BELGILARI, TANGA YO'Q). 3 TA BIR XIL BELGI (3 QATOR VA 2 DIAGONAL) = WAIFU. BONUSDA 🃏 WILD YO'Q : 💠 ELITA • 🌟 SUPER • 💎 MEGA • 🔥 ULTRA • ⛩️ COLLECTOR (DARAJA OSHGAN SARI KAM TUSHADI)." + (s5min > 0 ? "<br>BONUS WAIFU UCHUN STAVKA KAMIDA 🪙 " + s5min + "." : "");
+    h += "<br><h3>🎁 WAIFU BONUSI</h3>ISTALGAN JOYDA 3 TA 🎁 = 5 TA, 4 TA = 8 TA, 5 TA = 12 TA BEPUL AYLANISH (YUQORI STAVKADA +QO'SHIMCHA). BONUSDA 1 VA 5-BARABAN YOPIQ, FAQAT 2-3-4 AYLANADI (FAQAT WAIFU BELGILARI, TANGA YO'Q). 3 TA BIR XIL BELGI (3 QATOR VA 2 DIAGONAL) = WAIFU. BONUSDA 🃏 WILD YO'Q : 💠 ELITA • 🌟 SUPER • 💎 MEGA • 🔥 ULTRA • ⛩️ COLLECTOR (DARAJA OSHGAN SARI KAM TUSHADI)." + (s5min > 0 ? "<br>WAIFU UCHUN STAVKA KAMIDA 🪙 " + s5min + ". PASTROQ STAVKADA WAIFU O'RNIGA TANGA BERILADI (STAVKAGA MUTANOSIB)." : "");
   }
-  if (s5bet === 1000) h += "<br>1000 STAVKADA IKKALA BONUS HAM BOR.";
   window.__s5jad = h;
 }
 function s5info() {
   $("s5info").innerHTML = "🪙 SIZDA : " + coins;
-  Array.prototype.forEach.call($("s5st").children, function (b) { b.classList.toggle("on", +b.dataset.v === s5bet); });
+  betMark($("s5st"), s5bet);
   $("s5spin").textContent = s5autoRun ? "⏹ TO'XTATISH • QOLDI " + s5auto : "🎰 AYLANTIRISH • 🪙 " + s5bet;
   $("s5spin").disabled = s5busy && !s5autoRun;
   Array.prototype.forEach.call(document.querySelectorAll("#s5ex .chip[data-a]"), function (b) { b.disabled = s5busy || s5autoRun; });
@@ -2050,7 +2089,7 @@ function s5info() {
 function s5spinTo(g, fast, w) {
   var cell = s5cell(), tz = s5turbo ? 0.45 : 1, base = (fast ? 0.55 : 0.7) * tz, step = (fast ? 0.18 : 0.26) * (s5turbo ? 0.4 : 1);
   var az = s5turbo ? 0.65 : 1; // kutish effekti turboda ham yaxshi sezilsin
-  var okS = !fast && S5WB.indexOf(s5bet) > -1, okC = !fast && S5TB.indexOf(s5bet) > -1;
+  var okS = !fast && s5WB(s5bet), okC = !fast && s5TB(s5bet);
   var sc = 0, cn = 0, extra = 0, maxT = 0, prevT = 0, tensT = -1;
   document.querySelectorAll(".r5").forEach(function (r, c) {
     var st = r.firstElementChild, h = "", j;
@@ -2097,9 +2136,9 @@ function s5mark(kat) {
   });
 }
 function s5demoBonus(b) {
-  var n = [5, 8, 12][Math.min(b.scatter, 5) - 3] + ({ 250: 2, 500: 3, 1000: 5 }[s5bet] || 0), sp = [], i;
+  var n = [5, 8, 12][Math.min(b.scatter, 5) - 3] + S5QOSH[s5mode(s5bet)], sp = [], i;
   for (i = 0; i < n; i++) {
-    var g = s5grid(s5bet === 1000 ? S5BW1 : S5BW), ev = s5evalB(g);
+    var g = s5grid(s5mode(s5bet) === 2 ? S5BW1 : S5BW), ev = s5evalB(g);
     g.forEach(function (row) { row[0] = null; row[4] = null; });
     var wl = Object.keys(ev.bor).map(Number).sort(function (a, c) { return c - a; }).slice(0, 2);
     sp.push({ g: g, kataklar: ev.kataklar, waifular: wl.map(function (f) {
@@ -2188,7 +2227,7 @@ async function s5bonus(res) {
   for (i = 0; i < b.spinlar.length; i++) {
     var sp = b.spinlar[i];
     bn.textContent = "🎁 BONUS " + (i + 1) + " / " + b.soni + " • WAIFU : " + got.length;
-    await s5spinTo(sp.g, true, s5bet === 1000 ? S5BW1 : S5BW);
+    await s5spinTo(sp.g, true, s5mode(s5bet) === 2 ? S5BW1 : S5BW);
     s5mark(sp.kataklar);
     for (j = 0; j < sp.waifular.length; j++) {
       var w = sp.waifular[j], it = w.demo || (w.natija ? toItem(w.natija) : null), tx;
@@ -2235,8 +2274,8 @@ async function s5play() {
       var g = s5grid(), ev = s5eval(g, bet), sc = s5scat(g), cn = s5find(g, 10);
       sc.forEach(function (k) { ev.kataklar[k] = "sc"; });
       res = { g: g, base: ev.tanga, kataklar: ev.kataklar,
-        bonus: sc.length >= 3 && S5WB.indexOf(bet) > -1 ? s5demoBonus({ scatter: sc.length }) : null,
-        tb: cn.length >= 6 && S5TB.indexOf(bet) > -1 ? s5demoTB(g) : null };
+        bonus: sc.length >= 3 && s5WB(bet) ? s5demoBonus({ scatter: sc.length }) : null,
+        tb: cn.length >= 6 && s5TB(bet) ? s5demoTB(g) : null };
       var extra = res.tb ? res.tb.jami : 0;
       res.coins = coins - bet + ev.tanga + extra;
     }
@@ -2367,6 +2406,7 @@ async function loadMe() {
     fav = d.sevimli ? toItem(d.sevimli) : null;
     ref = { link: d.ref_link, ok: d.ref_tolangan, kut: d.ref_kutilmoqda, tanga: d.ref_tanga };
     if (d.slot5_min !== undefined) s5min = d.slot5_min;
+    if (d.showdown_min !== undefined) kmin = d.showdown_min;
     if (d.slot5_jp) s5jp = d.slot5_jp;
     vebTayyor = !!d.veb_tayyor; vebRender(); loadBildirish();
     stats(); noteRender(); gameInfo(); favRender(); refRender(); if (kInit) kInfo();
