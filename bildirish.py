@@ -98,16 +98,7 @@ async def royxat(baza, u, slot, tolangan, kutilmoqda, bot=False):
     if limit_r:
         _qosh(r, "info", "ℹ️", "RULETKA : HAR " + _vaqt(S.ol("ruletka_aralik")) + " DA 1 TA, " + str(limit_r) + " TADAN KEYIN " + str(S.ol("ruletka_tanaffus")) + " SOAT TANAFFUS")
 
-    # Slot va 9 kartali o'yin
-    if slot is None:
-        slot = {"free": u.get("slot_sana") != b, "bonus": "", "narx": S.ol("slot_narx")}
-    if slot:
-        if slot.get("free"):
-            _qosh(r, "ok", "🎲", "SLOT : BUGUNGI BEPUL URINISH BOR")
-        else:
-            _qosh(r, "kut", "🎲", "SLOT : BEPUL URINISH ISHLATILDI. PULLIK URINISH 🪙 " + str(slot.get("narx", "")))
-        if slot.get("bonus") == "bor":
-            _qosh(r, "ok", "🎲", "SLOT : REFERAL BONUS URINISH BOR")
+    # 9 kartali o'yin
     ishl = u.get("g6_soni", 0) if u.get("g6_sana") == b else 0
     lim = S.ol("g6_kunlik")
     if ishl < lim:
@@ -190,8 +181,6 @@ def _tayyorlar(u):
         q.append("🌟 Guruhda /claim : kunlik waifu")
     if u.get("kunlik_sana") != b:
         q.append("📅 Guruhda /kunlik : kunlik bonus")
-    if u.get("slot_sana") != b:
-        q.append("🎲 Slot : bepul urinish")
     if (u.get("g6_soni", 0) if u.get("g6_sana") == b else 0) < S.ol("g6_kunlik"):
         q.append("🃏 6x6 karta : bugungi o'yinlar")
     return q

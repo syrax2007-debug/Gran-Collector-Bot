@@ -8,7 +8,9 @@ import vip
 # SHOWDOWN : 6 baraban (3-4-5-5-4-3), "ways" yutuq, kaskad (ko'paytma har kaskadda 2 baravar),
 # oltin ramka -> wild, 🎁 scatter (3 ta = waifu bonusi). Natijaning hammasi serverda hisoblanadi.
 TOSHKENT = timezone(timedelta(hours=5))
-STAVKALAR = (50, 100, 250, 500, 1000)
+STAVKA_MIN = 100
+STAVKA_MAX = 50000
+STAVKALAR = (500, 1000, 2000)     # tez tugmalar (Mini App'da)
 BAL = (3, 4, 5, 5, 4, 3)
 USTUN = 6
 QUTI, WILD = 8, 9
@@ -159,7 +161,8 @@ async def oyna(baza, uid, stavka, rng=None):
     # (kod, malumot). kod: ok, yopiq, stavka, tanga_yetmaydi, limit, xato
     if not S.ol("showdown_yoq"):
         return "yopiq", {}
-    if stavka not in STAVKALAR:
+    if not (isinstance(stavka, int) and not isinstance(stavka, bool)
+            and STAVKA_MIN <= stavka <= STAVKA_MAX and stavka % 5 == 0):
         return "stavka", {}
     rng = rng or random.SystemRandom()
     users = baza["users"]
@@ -194,6 +197,9 @@ async def oyna(baza, uid, stavka, rng=None):
                 if not ruxsat or n == 0:
                     # Waifu berilmaydi yoki bu darajada yo'q : narxiga teng tanga
                     q = S.ol("narx_" + daraja)
+                    if not ruxsat:
+                        # Past stavka : waifu o'rniga narxning stavkaga mutanosib qismi
+                        q = int(round(q * stavka / max(S.ol("showdown_waifu_min"), 1) / 5.0)) * 5
                     jami += q
                     waifular.append({"j": j, "p": None, "tanga": q})
                     continue

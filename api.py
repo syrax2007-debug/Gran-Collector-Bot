@@ -40,13 +40,6 @@ oyin_narx = S.oyin_narx
 oyin_sovrinlar = S.oyin_sovrinlar
 
 
-# ---------- Slot sozlamalari ----------
-# Faqat 3 ta bir xil belgi tushsa sovrin beriladi. Ehtimol va sovrinlar /panel da
-# w/m/s/e = ULTRA/MEGA/SUPER/ELITA waifu, j/a/b/c = tanga, "n" = belgilar mos kelmadi
-SLOT_BELGILAR = ["w", "m", "j", "s", "a", "e", "b", "c"]
-SLOT_DARAJA = {"w": "legendary", "m": "epic", "s": "rare", "e": "common"}
-
-
 def bugun():
     return datetime.now(TOSHKENT).strftime("%Y-%m-%d")
 
@@ -235,21 +228,6 @@ def kartochka_json(p):
     }
 
 
-def slot_holat(u, tolangan):
-    # bepul: kuniga 1 ta; bonus: har bir to'langan referal uchun 1 ta, kuniga ko'pi bilan 1 ta
-    b = bugun()
-    bepul = u.get("slot_sana") != b
-    jami = u.get("slot_bonus_jami", 0)
-    if u.get("slot_bonus_sana") == b:
-        bonus = "ishlatildi"
-    elif tolangan > jami:
-        bonus = "bor"
-    else:
-        bonus = "qulf"
-    pullik = "ishlatildi" if u.get("slot_pullik_sana") == b else "bor"
-    return {"free": bepul, "bonus": bonus, "pullik": pullik, "narx": S.ol("slot_narx")}
-
-
 async def tolangan_soni(baza, uid):
     return await baza["users"].count_documents(
         {"referrer": uid, "ref_tolangan": True}
@@ -436,13 +414,13 @@ async def me_api(request):
         "ref_tolangan": tolangan,
         "veb_tayyor": bildirish.veb_tayyor(u),
         "slot5_min": S.ol("slot5_waifu_min"),
+        "showdown_min": S.ol("showdown_waifu_min"),
         "slot5_jp": {n: slot5.jekpot_summa(d, 100) for n, d, _ in slot5.TB_JEKPOT},
         "ref_kutilmoqda": kutilmoqda,
         "ref_tanga": S.ol("referal_tanga"),
         "narxlar": {k: S.ol("narx_" + k) for k in ("common", "rare", "epic", "legendary", "extra", "special", "max")},
         "oyin_narxlari": [S.ol("g6_narx")] * S.ol("g6_kunlik"),
         "oyin_daraja": S.OYIN_DARAJA,
-        "slot": slot_holat(u, tolangan),
     })
 
 
@@ -704,107 +682,6 @@ async def oyin_api(request):
     return web.json_response(jav)
 
 
-async def slot_api(request):
-    f = tekshir(request.headers.get("X-Init-Data", ""))
-    if not f:
-        raise web.HTTPUnauthorized(text="Ruxsat yo'q")
-    baza = request.app["baza"]
-    await S.yangila(baza)
-    users = baza["users"]
-    uid = f["id"]
-    u = await foydalanuvchi_ol(baza, f)
-    b = bugun()
-    tolangan = await tolangan_soni(baza, uid)
-
-    try:
-        pullik_xohish = bool((await request.json()).get("pullik"))
-    except Exception:
-        pullik_xohish = False
-
-    # Urinishni atomik band qilamiz: avval bepul, keyin referal bonusi, oxirida pullik
-    narx = 0
-    r = await users.update_one(
-        {"_id": uid, "slot_sana": {"$ne": b}}, {"$set": {"slot_sana": b}}
-    )
-    if r.modified_count == 0:
-        holat = slot_holat(u, tolangan)
-        band = False
-        if holat["bonus"] == "bor":
-            r = await users.update_one(
-                {
-                    "_id": uid,
-                    "slot_bonus_sana": u.get("slot_bonus_sana"),
-                    "slot_bonus_jami": u.get("slot_bonus_jami"),
-                },
-                {"$set": {"slot_bonus_sana": b}, "$inc": {"slot_bonus_jami": 1}},
-            )
-            band = r.modified_count > 0
-        if not band:
-            if holat["pullik"] != "bor":
-                return web.json_response({"error": "limit"}, status=429)
-            if not pullik_xohish:
-                return web.json_response({"error": "pullik_kerak"}, status=402)
-            r = await users.update_one(
-                {
-                    "_id": uid,
-                    "coins": {"$gte": S.ol("slot_narx")},
-                    "slot_pullik_sana": {"$ne": b},
-                },
-                {"$inc": {"coins": -S.ol("slot_narx")}, "$set": {"slot_pullik_sana": b}},
-            )
-            if r.modified_count == 0:
-                u2 = await users.find_one({"_id": uid})
-                if u2.get("slot_pullik_sana") == b:
-                    return web.json_response({"error": "limit"}, status=429)
-                return web.json_response(
-                    {"error": "tanga_yetmaydi", "narx": S.ol("slot_narx")}, status=402
-                )
-            narx = S.ol("slot_narx")
-
-    # Natijani server tanlaydi. Waifu belgisi faqat shu darajada waifu bo'lsa chiqadi
-    soni = {}
-    for belgi, daraja in SLOT_DARAJA.items():
-        soni[belgi] = await baza["characters"].count_documents(sandiq.shart(daraja))
-    variantlar = [v for v in S.slot_natijalar() if v[0] not in SLOT_DARAJA or soni[v[0]]]
-    rng = random.SystemRandom()
-    tanlov = rng.choices(variantlar, weights=[v[1] for v in variantlar])[0]
-    kalit, _, miqdor = tanlov
-
-    if kalit == "n":
-        # Uchala belgi bir xil bo'lmasligi shart
-        while True:
-            g = [rng.choice(SLOT_BELGILAR) for _ in range(3)]
-            if len(set(g)) > 1:
-                break
-    else:
-        g = [kalit] * 3
-
-    if kalit in SLOT_DARAJA:
-        p = await baza["characters"].find_one(
-            sandiq.shart(SLOT_DARAJA[kalit]), skip=random.randrange(soni[kalit])
-        )
-        await baza["collection"].insert_one(
-            {"user_id": uid, "char_id": p["_id"]}
-        )
-        natija = dict(kartochka_json(p), tur="personaj")
-    elif kalit == "n":
-        natija = {"tur": "yoq"}
-    else:
-        natija = {"tur": "tanga", "miqdor": miqdor}
-        await users.update_one({"_id": uid}, {"$inc": {"coins": miqdor}})
-
-    await haftalik.qosh(baza, uid, "coin", miqdor - narx)
-    u = await users.find_one({"_id": uid})
-    return web.json_response({
-        "k": kalit,
-        "g": g,
-        "narx": narx,
-        "natija": natija,
-        "coins": u.get("coins", 0),
-        "slot": slot_holat(u, tolangan),
-    })
-
-
 # ---------- Sandiq ----------
 async def sandiq_api(request):
     f = tekshir(request.headers.get("X-Init-Data", ""))
@@ -935,9 +812,8 @@ async def bildirish_api(request):
     kutilmoqda = await baza["users"].count_documents(
         {"referrer": f["id"], "ref_tolangan": {"$ne": True}, "ref_bekor": {"$ne": True}}
     )
-    slot = slot_holat(u, tolangan)
     return web.json_response({
-        "royxat": await bildirish.royxat(baza, u, slot, tolangan, kutilmoqda),
+        "royxat": await bildirish.royxat(baza, u, None, tolangan, kutilmoqda),
         "veb_tayyor": bildirish.veb_tayyor(u),
     })
 
@@ -1097,7 +973,6 @@ app.router.add_get("/api/bildirish", bildirish_api)
 app.router.add_post("/api/favorite", sevimli_api)
 app.router.add_post("/api/heart", yurak_api)
 app.router.add_post("/api/game/play", oyin_api)
-app.router.add_post("/api/slot/play", slot_api)
 app.router.add_get("/api/sandiq", sandiq_api)
 app.router.add_post("/api/sandiq/buy", sandiq_sotib_api)
 app.router.add_get("/api/bozor", bozor_api)

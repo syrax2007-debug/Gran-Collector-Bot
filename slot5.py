@@ -10,31 +10,53 @@ import vip
 # 6 ULTRA, 7 COLLECTOR (faqat waifu bonusida), 8 BONUS scatter, 9 WILD (hamma joyda),
 # 10 TANGA (💰, tanga yig'ish bonusi uchun)
 #
-# Rejimlar (stavkaga qarab):
-#   50 / 100  : tanga bonusi (6+ ta 💰), waifu scatter yo'q
-#   250 / 500 : waifu bonusi (3+ ta 🎁), 💰 yo'q
-#   1000      : ikkalasi ham
+# Stavka : 100 dan 50 000 gacha, 5 ga karrali. Rejimlar (stavkaga qarab):
+#   100 - 499  : tanga bonusi (6+ ta 💰), waifu scatter yo'q
+#   500 - 999  : waifu bonusi (3+ ta 🎁), 💰 yo'q
+#   1000 va undan yuqori : ikkalasi ham
 TOSHKENT = timezone(timedelta(hours=5))
-STAVKALAR = (50, 100, 250, 500, 1000)
-TANGA_BONUS = (50, 100, 1000)
-WAIFU_BONUS = (250, 500, 1000)
+STAVKA_MIN = 100
+STAVKA_MAX = 50000
+STAVKALAR = (500, 1000, 2000)     # tez tugmalar (Mini App'da)
+WAIFU_CHEGARA = 500               # shundan boshlab waifu bonusi
+IKKALA_CHEGARA = 1000             # shundan boshlab tanga bonusi ham qaytadi
+
+
+def rejim(stavka):
+    # 0 : tanga bonusi, 1 : waifu bonusi, 2 : ikkalasi
+    return 0 if stavka < WAIFU_CHEGARA else (1 if stavka < IKKALA_CHEGARA else 2)
+
+
+def tanga_bonusi_bormi(stavka):
+    return rejim(stavka) != 1
+
+
+def waifu_bonusi_bormi(stavka):
+    return rejim(stavka) >= 1
+
+
+def stavka_yaroqli(stavka):
+    return (isinstance(stavka, int) and not isinstance(stavka, bool)
+            and STAVKA_MIN <= stavka <= STAVKA_MAX and stavka % 5 == 0)
+
+
 SCATTER, WILD, TANGA = 8, 9, 10
 EXTRA = 11   # faqat waifu bonusida
 
 TANGA_VAZN = 16
 SC_VAZN = 4.0
-WILD_MODE = {50: 2.2, 100: 2.2, 250: 1.5, 500: 1.5, 1000: 2.6}  # har rejimda WILD og'irligi
+WILD_MODE = (2.2, 1.5, 2.6)  # har rejimda WILD og'irligi
 ASOS = (20, 19, 18, 14, 11, 8)
 
 # 3, 4, 5 ta bir xil : STAVKAGA ko'paytma (eng kichigi 0.5x). Har chiziq uchun.
 TOLOV = {0: (0.5, 1.5, 4), 1: (1.0, 2.5, 7), 2: (1.2, 3.2, 8),
          3: (1.5, 4.5, 11), 4: (2.3, 7, 20), 5: (4, 12, 40)}
 # 4 va 5 ta bir xil yutuqlarini rejimga qarab sozlovchi koeffitsient (3 ta uchun 1.0, ya'ni 0.5x saqlanadi)
-KOEF = {50: 0.5, 100: 0.5, 250: 0.4, 500: 0.4, 1000: 0.7}
+KOEF = (0.5, 0.4, 0.7)
 
 # Waifu bonusi
 BONUS_ASOS = (5, 8, 12)
-BONUS_QOSH = {250: 2, 500: 3, 1000: 5}
+BONUS_QOSH = (0, 3, 5)
 BONUS_MAX = 2
 BONUS_CHIZIQ = 5
 BVAZN = (0, 0, 0, 43, 26, 16, 11, 2, 0, 0, 0, 3)   # COLLECTOR (7) EXTRA (11) dan kam
@@ -78,8 +100,8 @@ def bugun():
 def vazn(stavka):
     # Oddiy o'yin belgilari og'irligi (11 ta)
     return ASOS + (0, 0,
-                   SC_VAZN if stavka in WAIFU_BONUS else 0, WILD_MODE[stavka],
-                   TANGA_VAZN if stavka in TANGA_BONUS else 0, 0)
+                   SC_VAZN if waifu_bonusi_bormi(stavka) else 0, WILD_MODE[rejim(stavka)],
+                   TANGA_VAZN if tanga_bonusi_bormi(stavka) else 0, 0)
 
 
 def tuz(rng, w):
@@ -93,7 +115,7 @@ def chiziqlar(g, stavka, bonus=False):
     eng_son = 7 if bonus else 5
     kam = 3 if bonus else 0
     wild_max = 5
-    k = KOEF.get(stavka, 1.0)
+    k = KOEF[rejim(stavka)]
     for li, ln in enumerate(CHIZIQLAR):
         # chiziqdagi birinchi WILD bo'lmagan belgi
         belgi = None
@@ -137,9 +159,9 @@ def scatterlar(g):
 
 
 def bonus_soni(scatter_soni, stavka):
-    if scatter_soni < 3 or stavka not in WAIFU_BONUS:
+    if scatter_soni < 3 or not waifu_bonusi_bormi(stavka):
         return 0
-    return BONUS_ASOS[min(scatter_soni, 5) - 3] + BONUS_QOSH.get(stavka, 0)
+    return BONUS_ASOS[min(scatter_soni, 5) - 3] + BONUS_QOSH[rejim(stavka)]
 
 
 # Waifu bonusida 1 va 5-barabanlar yopiq, faqat 2-3-4 aylanadi.
@@ -147,9 +169,9 @@ def bonus_soni(scatter_soni, stavka):
 BONUS_LINES = ((1, 1, 1), (0, 0, 0), (2, 2, 2), (0, 1, 2), (2, 1, 0))
 
 
-def bonus_aylanish(rng, stavka=250):
+def bonus_aylanish(rng, stavka=500):
     # Bitta waifu bonus aylanish: (g, kataklar, waifu belgilari). g da 0 va 4-ustun None (yopiq)
-    toliq = tuz(rng, BVAZN_1000 if stavka == 1000 else BVAZN)
+    toliq = tuz(rng, BVAZN_1000 if rejim(stavka) == 2 else BVAZN)
     g = [[None] + row[1:4] + [None] for row in toliq]
     kat, bor = {}, set()
     for ln in BONUS_LINES:
@@ -216,7 +238,7 @@ def tanga_bonusi(rng, g, stavka):
 
 async def oyna(baza, uid, stavka, rng=None):
     # (kod, malumot). kod: ok, stavka, tanga_yetmaydi, limit, xato
-    if stavka not in STAVKALAR:
+    if not stavka_yaroqli(stavka):
         return "stavka", {}
     rng = rng or random.SystemRandom()
     users = baza["users"]
@@ -248,7 +270,7 @@ async def oyna(baza, uid, stavka, rng=None):
         # Tanga yig'ish bonusi
         tb = None
         tanga_kat = belgilar(g, TANGA)
-        if stavka in TANGA_BONUS and len(tanga_kat) >= 6:
+        if tanga_bonusi_bormi(stavka) and len(tanga_kat) >= 6:
             tb = tanga_bonusi(rng, g, stavka)
             jami += tb["jami"]
         # Waifu bonusi
@@ -266,6 +288,9 @@ async def oyna(baza, uid, stavka, rng=None):
                     if not ruxsat or soni == 0:
                         # Waifu berilmaydi yoki bu darajada yo'q: narxiga teng tanga
                         q = S.ol("narx_" + DARAJA[belgi])
+                        if not ruxsat:
+                            # Past stavka : waifu o'rniga narxning stavkaga mutanosib qismi
+                            q = r5(q * stavka / max(S.ol("slot5_waifu_min"), 1))
                         jami += q
                         spin["waifular"].append({"belgi": belgi, "p": None, "tanga": q})
                         continue

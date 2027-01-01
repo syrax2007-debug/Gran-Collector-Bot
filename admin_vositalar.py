@@ -427,35 +427,57 @@ def _harf_tugmalari(nomlar, prefiks, holat):
     return qatorlar
 
 
-def _tanlov_tugmalari(holat, sahifa):
-    """Mavjud manba / event nomlari : 8 tadan ko'p bo'lsa avval bosh harf, keyin sahifalab"""
+def _manba_tugmalari(holat, sahifa):
+    """Manba tanlash : /yuklash ustasidagi kabi (harflar 6 tadan, keyin har qatorda bitta manba)"""
     el = holat["items"]
     harf = holat.get("harf")
     qatorlar = []
-    if harf is None and len(el) > SAHIFA_HAJMI:
-        qatorlar += _harf_tugmalari(el, "tahl", holat)
+    if harf is None:
+        harflar = sorted({n[0].upper() for n in el})
+        holat["harflar"] = harflar
+        tug = [InlineKeyboardButton(h, callback_data=f"tahl:h:{k}") for k, h in enumerate(harflar)]
+        qatorlar += [tug[i:i + 6] for i in range(0, len(tug), 6)]
+        qatorlar.append([InlineKeyboardButton("✍️ Yangi manba", callback_data="tahl:y")])
     else:
-        idx = [i for i, nom in enumerate(el) if harf is None or _harf(nom) == harf]
+        idx = [i for i, nom in enumerate(el) if nom[0].upper() == harf]
         jami = max((len(idx) + SAHIFA_HAJMI - 1) // SAHIFA_HAJMI, 1)
         sahifa = min(max(sahifa, 0), jami - 1)
-        qator = []
         for i in idx[sahifa * SAHIFA_HAJMI:(sahifa + 1) * SAHIFA_HAJMI]:
-            qator.append(InlineKeyboardButton(str(el[i])[:28], callback_data=f"tahl:s:{i}"))
-            if len(qator) == 2:
-                qatorlar.append(qator)
-                qator = []
-        if qator:
-            qatorlar.append(qator)
+            qatorlar.append([InlineKeyboardButton(el[i][:40], callback_data=f"tahl:s:{i}")])
         if jami > 1:
             qatorlar.append([
                 InlineKeyboardButton("⬅️", callback_data=f"tahl:p:{max(sahifa - 1, 0)}"),
                 InlineKeyboardButton(f"{sahifa + 1}/{jami}", callback_data="tahl:n"),
                 InlineKeyboardButton("➡️", callback_data=f"tahl:p:{min(sahifa + 1, jami - 1)}"),
             ])
-        if harf is not None:
-            qatorlar.append([InlineKeyboardButton("🔤 Harflar", callback_data="tahl:h:-1")])
-    yangi_nom = {"manba": "✍️ Yangi manba"}.get(holat["tur"], "✍️ Yangi nom")
-    qatorlar.append([InlineKeyboardButton(yangi_nom, callback_data="tahl:y")])
+        qatorlar.append([
+            InlineKeyboardButton("⬅️ Harflar", callback_data="tahl:h:-1"),
+            InlineKeyboardButton("✍️ Yangi", callback_data="tahl:y"),
+        ])
+    qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tahl:o")])
+    return InlineKeyboardMarkup(qatorlar)
+
+
+def _manba_sarlavha(holat):
+    harf = holat.get("harf")
+    if harf is None:
+        return "👀 <b>Manbaning bosh harfini tanlang</b> yoki yangisini yozing:"
+    return f"👀 <b>{html.escape(harf)}</b> harfidagi manbalar:"
+
+
+def _tanlov_tugmalari(holat, sahifa):
+    """Mavjud manba / event nomlari : 8 tadan ko'p bo'lsa avval bosh harf, keyin sahifalab"""
+    if holat["tur"] == "manba":
+        return _manba_tugmalari(holat, sahifa)
+    # Event / kategoriya : /yuklash ustasidagi kabi (2 tadan qatorda, hammasi bir ekranda)
+    el = holat["items"]
+    tug = [InlineKeyboardButton(str(n)[:28], callback_data=f"tahl:s:{i}") for i, n in enumerate(el)]
+    qatorlar = [tug[i:i + 2] for i in range(0, len(tug), 2)]
+    kat = holat.get("kat")
+    qatorlar.append([InlineKeyboardButton(
+        "✍️ Yangi kategoriya" if kat else "✍️ Yangi event", callback_data="tahl:y")])
+    if kat and holat["tur"] == "event":
+        qatorlar.append([InlineKeyboardButton("➖ Kategoriyasiz", callback_data="tahl:k")])
     qatorlar.append([InlineKeyboardButton("↩️ Orqaga", callback_data="tahl:o")])
     return InlineKeyboardMarkup(qatorlar)
 
@@ -473,8 +495,19 @@ async def _tanlov_korsat(q, context, p, tur):
             "🎪 <b>Eventni tanlang</b> yoki yangisini yozing:" if daraja == "special"
             else "🏷️ <b>Kategoriyani tanlang</b> yoki yangisini yozing:"
         )
-    items = sorted({str(x) for x in qiymatlar if x}, key=lambda x: x.lower())
+    if tur == "manba":
+        # Bo'sh joy va harf farqi bo'yicha bir xillari birlashtiriladi (yuklash ustasidagi kabi)
+        d = {}
+        for x in qiymatlar:
+            nom = " ".join(str(x or "").split())
+            if nom:
+                d.setdefault(manba_kalit(nom), nom)
+        items = sorted(d.values(), key=lambda x: x.lower())
+        sarlavha = _manba_sarlavha({"harf": None})
+    else:
+        items = sorted({str(x) for x in qiymatlar if x}, key=lambda x: x.lower())
     holat = {"pid": p["_id"], "tur": tur, "items": items, "harf": None,
+             "kat": tur != "manba" and daraja == "extra",
              "chat": q.message.chat_id, "msg": q.message.message_id}
     context.application.bot_data.setdefault("tr_list", {})[q.from_user.id] = holat
     await q.edit_message_caption(
@@ -584,8 +617,23 @@ async def tanlov_tugma(update: Update, context: ContextTypes.DEFAULT_TYPE):
             holat["harf"] = None
         else:
             holat["harf"] = holat["harflar"][k]
-        await q.edit_message_reply_markup(_tanlov_tugmalari(holat, 0))
+        if holat["tur"] == "manba":
+            await q.edit_message_caption(
+                caption=_manba_sarlavha(holat), parse_mode="HTML",
+                reply_markup=_tanlov_tugmalari(holat, 0),
+            )
+        else:
+            await q.edit_message_reply_markup(_tanlov_tugmalari(holat, 0))
         await q.answer()
+        return
+    if amal == "k":
+        await ch.update_one({"_id": p["_id"]}, {"$unset": {"event": ""}})
+        p = await ch.find_one({"_id": p["_id"]})
+        context.application.bot_data["tr_list"].pop(q.from_user.id, None)
+        await q.edit_message_caption(
+            caption=_tahrir_matni(p), parse_mode="HTML", reply_markup=_daraja_tugmalari(p),
+        )
+        await q.answer("✅ Kategoriyasiz")
         return
     if amal == "o":
         context.application.bot_data["tr_list"].pop(q.from_user.id, None)

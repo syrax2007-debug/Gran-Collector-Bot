@@ -68,9 +68,6 @@ async def bolim_korinishi(bk):
         belgi = "" if v == _std(k) else " ✏️"
         matn.append(f"▫️ {_nom(k)} : <b>{v}</b>{belgi}")
         qatorlar.append([_tugma(f"{_nom(k)} • {v}", f"pn:e:{k}")])
-    if bk == "slot":
-        n = 100 - sum(S.ol(k) for k in S.SLOT_KALITLAR)
-        matn.append(f"\n❌ Belgilar mos kelmasligi : <b>{n}%</b> (qolgan ulush)")
     if bk == "claim":
         jami = sum(S.ol(k) for k in S.CLAIM_KALITLAR) or 1
         matn.append("\nAmaldagi ulush : " + " • ".join(

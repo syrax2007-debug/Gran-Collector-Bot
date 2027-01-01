@@ -50,14 +50,13 @@ RO = {
     "g6_katta1": (5000, 5, 100000000, "6x6 karta : 1-katta tanga sovrin"),
     "g6_katta2": (2500, 5, 100000000, "6x6 karta : 2-katta tanga sovrin"),
     # 🎰 Slot
-    "slot_narx": (150, 0, 1000000, "Pullik aylantirish narxi"),
-    "slot5_waifu_min": (0, 0, 1000000, "Slot 5x3 bonus : waifu uchun minimal stavka (0 = har qanday stavkada)"),
+    "slot5_waifu_min": (1000, 0, 1000000, "Slot 5x3 bonus : waifu uchun minimal stavka. Undan past stavkada waifu o'rniga narxning stavkaga mutanosib qismi tanga beriladi (0 = har qanday stavkada waifu)"),
     "slot5_kunlik": (0, 0, 100000, "Slot 5x3 : kunlik aylantirish limiti (0 = cheksiz)"),
     "showdown_yoq": (1, 0, 1, "Showdown o'yini : 1 = yoqiq, 0 = o'chiq"),
     "showdown_kunlik": (0, 0, 100000, "Showdown : kunlik aylantirish limiti (0 = cheksiz)"),
     "showdown_koef": (18, 5, 100, "Showdown : to'lov koeffitsienti x100 (18 = taxminan 92% qaytim)"),
     "showdown_quti": (10, 0, 100, "Showdown : 🎁 bonus qutisi tushish ehtimoli (10 = har katakka ~1%, 3 ta = bonus)"),
-    "showdown_waifu_min": (0, 0, 1000000, "Showdown bonus : waifu uchun minimal stavka (0 = har qanday stavkada)"),
+    "showdown_waifu_min": (1000, 0, 1000000, "Showdown bonus : waifu uchun minimal stavka. Undan past stavkada waifu o'rniga narxning stavkaga mutanosib qismi tanga beriladi (0 = har qanday stavkada waifu)"),
     "showdown_t_elita": (20, 3, 1000, "Showdown bonus : ELITA waifu uchun yig'ish soni"),
     "showdown_t_super": (26, 3, 1000, "Showdown bonus : SUPER waifu uchun yig'ish soni"),
     "showdown_t_mega": (34, 3, 1000, "Showdown bonus : MEGA waifu uchun yig'ish soni"),
@@ -65,18 +64,6 @@ RO = {
     "showdown_t_extra": (16, 3, 1000, "Showdown bonus : EXTRA waifu uchun yig'ish soni"),
     "showdown_t_collector": (7, 3, 1000, "Showdown bonus : COLLECTOR waifu uchun yig'ish soni"),
     "slot5_jekpot_foiz": (100, 0, 1000, "Slot 5x3 tanga bonusi : jekpot (ELITA..ULTRA) summasi foizi (100 = waifu narxi, stavka 100 da)"),
-    "s_w": (3, 0, 100, "👑 ULTRA waifu ehtimoli (%)"),
-    "s_m": (4, 0, 100, "🔮 MEGA waifu ehtimoli (%)"),
-    "s_s": (6, 0, 100, "🌟 SUPER waifu ehtimoli (%)"),
-    "s_e": (9, 0, 100, "🍀 ELITA waifu ehtimoli (%)"),
-    "s_j": (5, 0, 100, "💎💎💎 ehtimoli (%)"),
-    "s_a": (7, 0, 100, "🔥🔥🔥 ehtimoli (%)"),
-    "s_b": (11, 0, 100, "🪙🪙🪙 ehtimoli (%)"),
-    "s_c": (16, 0, 100, "🌸🌸🌸 ehtimoli (%)"),
-    "sov_j": (300, 0, 1000000, "💎💎💎 sovrini"),
-    "sov_a": (150, 0, 1000000, "🔥🔥🔥 sovrini"),
-    "sov_b": (100, 0, 1000000, "🪙🪙🪙 sovrini"),
-    "sov_c": (60, 0, 1000000, "🌸🌸🌸 sovrini"),
     # 🧩 Topishmoq
     "topishmoq_yoq": (1, 0, 1, "Topishmoq yoqilgan (1 = ha, 0 = yo'q)"),
     "topishmoq_xabar": (10, 1, 1000, "Topishmoq har nechta xabardan keyin chiqadi"),
@@ -140,9 +127,6 @@ BOLIMLAR = [
     ("claim", "🎁 /claim",
      ["claim_common", "claim_rare", "claim_epic", "claim_legendary"]),
     ("oyin", "🃏 6x6 karta", ["g6_narx", "g6_kunlik", "g6_ochish", "g6_col_hafta", "g6_bomba", "g6_katta1", "g6_katta2"]),
-    ("slot", "🎰 Slot",
-     ["slot_narx", "s_w", "s_m", "s_s", "s_e", "s_j", "s_a", "s_b", "s_c",
-      "sov_j", "sov_a", "sov_b", "sov_c"]),
     ("topishmoq", "🧩 Topishmoq",
      ["topishmoq_yoq", "topishmoq_xabar", "topishmoq_vaqt", "topishmoq_mukofot",
       "topishmoq_kut_topildi", "topishmoq_kut_topilmadi", "topishmoq_seriya",
@@ -167,7 +151,6 @@ BOLIMLAR = [
       "craft_soni_legendary", "craft_narx_common", "craft_narx_rare",
       "craft_narx_epic", "craft_narx_legendary"]),
 ]
-SLOT_KALITLAR = ("s_w", "s_m", "s_s", "s_e", "s_j", "s_a", "s_b", "s_c")
 CLAIM_KALITLAR = ("claim_common", "claim_rare", "claim_epic", "claim_legendary")
 CHIQISH_KALITLAR = ("w_common", "w_rare", "w_epic", "w_legendary", "w_extra", "w_special")
 
@@ -183,8 +166,6 @@ MIGR_NOMI = "migr_v10"
 MIGR_KALITLAR = (
     "kunlik_bonus", "kunlik_qosh", "ruletka_limit", "ruletka_aralik", "ruletka_tanaffus",
     "ruletka_jekpot", "ruletka_uchta", "ruletka_ikkita", "referal_tanga", "claim_common", "claim_rare", "claim_epic", "claim_legendary",
-    "slot_narx", "s_w", "s_m", "s_s", "s_e", "s_j", "s_a", "s_b", "s_c",
-    "sov_j", "sov_a", "sov_b", "sov_c",
     "narx_common", "narx_rare", "narx_epic", "narx_legendary", "narx_special", "narx_max",
     "bozor_max", "bozor_limit",
     "quti_common", "quti_rare", "quti_epic", "quti_legendary",
@@ -252,10 +233,6 @@ def tekshir(kalit, qiymat):
     _, kam, kop, _ = RO[kalit]
     if not kam <= qiymat <= kop:
         return f"{kam} dan {kop} gacha son yozing"
-    if kalit in SLOT_KALITLAR:
-        jami = sum(qiymat if k == kalit else ol(k) for k in SLOT_KALITLAR)
-        if jami > 100:
-            return f"Slot ehtimollari yig'indisi 100 dan oshmasin (hozir {jami}). Boshqasini kamaytiring"
     if kalit in CLAIM_KALITLAR:
         if sum(qiymat if k == kalit else ol(k) for k in CLAIM_KALITLAR) <= 0:
             return "Kamida bitta daraja 0 dan katta bo'lishi kerak"
@@ -281,18 +258,6 @@ async def tikla(baza, kalit):
 
 
 # ---- ko'p ishlatiladigan hisoblar
-def slot_natijalar():
-    # (belgi, ehtimol %, tanga). "n" = belgilar mos kelmadi (qolgan ulush)
-    # w/m/s/e = ULTRA/MEGA/SUPER/ELITA waifu (tanga 0), j/a/b/c = tanga sovrinlari
-    w, m, s, e, j, a, b, c = (ol(k) for k in SLOT_KALITLAR)
-    n = max(0, 100 - (w + m + s + e + j + a + b + c))
-    return [
-        ("w", w, 0), ("m", m, 0), ("s", s, 0), ("e", e, 0),
-        ("j", j, ol("sov_j")), ("a", a, ol("sov_a")),
-        ("b", b, ol("sov_b")), ("c", c, ol("sov_c")), ("n", n, 0),
-    ]
-
-
 def oyin_sovrinlar(narx):
     # 9 kartadagi tanga sovrinlari. 5 ga yaxlitlanadi; 100% dan kam bo'lganlari narxdan doim kam
     r = []
@@ -331,16 +296,6 @@ def iqtisod():
     sikl = ol("ruletka_tanaffus") + max(partiya - 1, 0) * ol("ruletka_aralik") / 3600
     rul_soni_kun = partiya * (24 / sikl) if sikl > 0 else partiya * 24 * 3600 / max(ol("ruletka_aralik"), 1)
     rul_kun = rul_bir * rul_soni_kun
-    # Slot: har bir aylantirish o'rtacha
-    w, m, s_, e, j, a, b, c = (ol(k) for k in SLOT_KALITLAR)
-    slot_waifu = (
-        w * narx["legendary"] + m * narx["epic"] + s_ * narx["rare"] + e * narx["common"]
-    ) / 100
-    slot_tanga = (
-        j * ol("sov_j") + a * ol("sov_a") + b * ol("sov_b") + c * ol("sov_c")
-    ) / 100
-    slot_jami = slot_waifu + slot_tanga
-    slot_narx = ol("slot_narx")
     # 6x6 karta: har bir o'yin (COLLECTOR taxtada bo'lmagan va bor holat)
     import karta6
     g6_narx = ol("g6_narx")
@@ -354,13 +309,11 @@ def iqtisod():
     vaznlar = [(k, ol("claim_" + k)) for k in ("common", "rare", "epic", "legendary")]
     jami_vazn = sum(v for _, v in vaznlar) or 1
     claim_ev = sum(narx[k] * v for k, v in vaznlar) / jami_vazn
-    # Kunlik tanga (faqat tanga): bonus + ruletka + slotning tanga qismi
-    tanga_kun = hafta_bonus / 7 + rul_kun + slot_tanga
-    qiymat_kun = tanga_kun + slot_waifu
+    # Kunlik tanga (faqat tanga): bonus + ruletka
+    tanga_kun = hafta_bonus / 7 + rul_kun
+    qiymat_kun = tanga_kun
     kunlar = {k: (narx[k] / tanga_kun if tanga_kun > 0 else float("inf")) for k, _ in DARAJA_NOM}
     ogoh = []
-    if slot_narx and slot_jami > slot_narx:
-        ogoh.append(f"Slot o'yinchiga foydali: qaytim {slot_jami / slot_narx * 100:.0f}% (100% dan oshmasin)")
     for p, ev in oyin:
         if ev > p * 1.05:
             ogoh.append(f"6x6 karta garov {p} 🪙, qaytim {ev / p * 100:.0f}% (foydali)")
@@ -379,8 +332,7 @@ def iqtisod():
         ogoh.append("EXTRA narxi ULTRA dan yuqori bo'lishi kerak")
     return {
         "narx": narx, "hafta_bonus": hafta_bonus, "rul_bir": rul_bir, "rul_kun": rul_kun, "rul_soni_kun": rul_soni_kun,
-        "slot_waifu": slot_waifu, "slot_tanga": slot_tanga, "slot_jami": slot_jami,
-        "slot_narx": slot_narx, "oyin": oyin, "claim_ev": claim_ev,
+        "oyin": oyin, "claim_ev": claim_ev,
         "tanga_kun": tanga_kun, "qiymat_kun": qiymat_kun, "kunlar": kunlar, "ogoh": ogoh,
     }
 
@@ -393,16 +345,12 @@ def iqtisod_matni():
     t.append("\n🪙 Kunlik daromad (har kuni hamma imkoniyatni ishlatsa):")
     t.append(f"• Kunlik bonus : {d['hafta_bonus'] / 7:.0f}  (haftada {d['hafta_bonus']})")
     t.append(f"• Ruletka : {d['rul_kun']:.0f}  (bir aylantirish {d['rul_bir']:.1f}, kuniga ~{d['rul_soni_kun']:.0f} ta)")
-    t.append(f"• Bepul slot (tanga qismi) : {d['slot_tanga']:.0f}")
     t.append(f"➜ Jami tanga : {d['tanga_kun']:.0f} kuniga  (haftada {d['tanga_kun'] * 7:.0f})")
-    t.append(f"• Bepul slotdagi waifu qiymati : {d['slot_waifu']:.0f}")
     t.append(f"• /claim waifusining o'rtacha qiymati : {d['claim_ev']:.0f}")
     t.append("\n⏳ Faqat tanga bilan nechta kunda yig'iladi:")
     for k, nom in DARAJA_NOM:
         kun = d["kunlar"][k]
         t.append(f"• {nom} ({n[k]}) : " + (f"{kun:.0f} kun" if kun != float("inf") else "yig'ib bo'lmaydi"))
-    t.append(f"\n🎰 Slot : narx {d['slot_narx']}, o'rtacha qaytim {d['slot_jami']:.0f} "
-             f"({(d['slot_jami'] / d['slot_narx'] * 100) if d['slot_narx'] else 0:.0f}%)")
     t.append("🃏 6x6 karta (garov : bir o'yinning o'rtacha qaytimi) : " + " • ".join(
         f"{p} : {ev:.0f} ({ev / p * 100:.0f}%)" for p, ev in d["oyin"]
     ))
